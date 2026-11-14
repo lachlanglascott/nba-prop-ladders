@@ -30,7 +30,14 @@ BLEND = {"ast": 0.5, "reb": 0.3}
 def load() -> pl.DataFrame:
     pg = pl.read_parquet(config.DATA_PROCESSED / "player_games.parquet")
     trk = pl.read_parquet(config.DATA_PROCESSED / "tracking.parquet").drop("ast")
-    return pg.join(trk, on=["player_id", "game_date"]).sort("player_id", "game_date")
+    # the Rebounding feed leaves out players with no rebounding events (2024-26: 2,077 of 2,097 gaps had 0 reb): with a
+    # Passing row present, his rebound chances are his rebounds (0). A game missing from both feeds has no row at all.
+    rc = [c for c in ("reb_chances", "oreb_chances", "dreb_chances") if c in trk.columns]
+    df = pg.join(trk, on=["player_id", "game_date"])
+    fill = {"reb_chances": "reb", "oreb_chances": "oreb", "dreb_chances": "dreb"}
+    df = df.with_columns(*[pl.when(pl.col(c).is_null() & pl.col("potential_ast").is_not_null()).then(pl.col(fill[c]))
+                           .otherwise(pl.col(c)).alias(c) for c in rc])
+    return df.sort("player_id", "game_date")
 
 
 def league_conversion(df: pl.DataFrame) -> dict[str, float]:
