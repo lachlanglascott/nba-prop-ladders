@@ -223,9 +223,19 @@ def _spreads(day: date) -> dict:
 
 
 # ---------------------------------------------------------------- per-player history with lineups
+OT_TEAM_MIN = 250  # team minutes above this = overtime (regulation 240, +25 per OT)
+OT_SCALE = ("minutes", "pts", "reb", "oreb", "dreb", "ast", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "tov", "pf")
+
+
 def _game_table(pg: pl.DataFrame, trk: pl.DataFrame, team_now: dict, season: str = SEASON) -> pl.DataFrame:
-    """A season's player-games with tracking and the set of absent rotation teammates."""
+    """A season's player-games with tracking and the set of absent rotation teammates. Overtime games are scaled to
+    regulation (x 240 / team minutes: minutes and every count), so a 2OT game isn't a minutes trend (DET 12 Nov:
+    290 team minutes, Jenkins 42)."""
     cur = pg.filter(pl.col("season_id") == season)
+    cur = cur.join(cur.group_by("team", "game_id").agg(pl.col("minutes").sum().alias("_tm")), on=["team", "game_id"])
+    reg = pl.when(pl.col("_tm") > OT_TEAM_MIN).then(240 / pl.col("_tm")).otherwise(1.0)
+    cur = cur.with_columns(pl.col("minutes").cast(pl.Float64).alias("_raw_min")).with_columns(*[(pl.col(c) * reg).round(1).alias(c) for c in OT_SCALE if c in cur.columns],
+                           (pl.col("_tm") > OT_TEAM_MIN).alias("ot")).drop("_tm")
     mp = (cur.group_by("player_id", "team").agg(pl.col("minutes").mean().alias("mpg"), pl.len().alias("gp"))
           .filter(pl.col("gp") >= 2))
     games = cur.select("team", "game_id").unique()
@@ -236,7 +246,10 @@ def _game_table(pg: pl.DataFrame, trk: pl.DataFrame, team_now: dict, season: str
                 .join(played, on=["team", "game_id", "player_id"], how="anti")
                 .group_by("team", "game_id").agg(pl.col("player_id").alias(col)))
     t = trk.filter(pl.col("season_id") == season).select("player_id", "game_id", "potential_ast", "reb_chances")
-    return (cur.join(t, on=["player_id", "game_id"], how="left")
+    cur = cur.join(t, on=["player_id", "game_id"], how="left").with_columns(
+        *[pl.when(pl.col("ot")).then((pl.col(c) * pl.col("minutes") / pl.col("_raw_min")).round(1)).otherwise(pl.col(c)).alias(c)
+          for c in ("potential_ast", "reb_chances")]).drop("_raw_min")
+    return (cur
             .join(missing(ROT_MPG, "absent"), on=["team", "game_id"], how="left")
             .join(missing(LINEUP_MPG, "absent_wide"), on=["team", "game_id"], how="left")
             .with_columns(pl.col("absent").fill_null([]), pl.col("absent_wide").fill_null([]), pl.col("fg3m").alias("3pm"))
