@@ -227,6 +227,30 @@ OT_TEAM_MIN = 250  # team minutes above this = overtime (regulation 240, +25 per
 OT_SCALE = ("minutes", "pts", "reb", "oreb", "dreb", "ast", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "tov", "pf")
 
 
+def _min_reg(cur: pl.DataFrame, mp: pl.DataFrame) -> pl.DataFrame:
+    """min_reg = minutes with that game's blowout effect taken out (blowout.side_shift at the final margin, less the
+    typical-game base), so the minutes projection isn't cut twice: once by past blowouts in his average, and again by
+    tonight's spread in simulate(). By position the curves barely differ (bigs within ~1 min of guards/wings, 2023-26),
+    so the league curves by role and side are used."""
+    from nba_ladders.blowout import role5, side_base, side_shift
+
+    tp = cur.group_by("game_id", "team").agg(pl.col("pts").sum().alias("_tp"))
+    d = (cur.join(tp, on=["game_id", "team"], how="left")
+         .join(tp.select("game_id", pl.col("team").alias("opponent"), pl.col("_tp").alias("_op")), on=["game_id", "opponent"], how="left")
+         .join(mp.select("player_id", "team", pl.col("mpg").alias("_mpg")), on=["player_id", "team"], how="left"))
+    margin = (d["_tp"] - d["_op"]).fill_null(0).to_numpy().astype(float)
+    m20 = d["_mpg"].fill_null(d["minutes"]).to_numpy().astype(float)
+    adj = np.zeros(d.height)
+    roles = np.array([role5(x) for x in m20])
+    for r, rep_min in (("starter", 32.0), ("rot24", 26.0), ("rot18", 20.0), ("bench", 14.0), ("deep", 8.0)):
+        idx = roles == r
+        if idx.any():
+            adj[idx] = side_shift(margin[idx], rep_min) - side_base(rep_min)
+    mins = d["minutes"].to_numpy().astype(float)
+    return d.with_columns(pl.Series("min_reg", np.clip(mins - np.where(mins > 0, adj, 0.0), 0, 48).round(1)),
+                          pl.Series("margin", margin)).drop("_tp", "_op", "_mpg")
+
+
 def _game_table(pg: pl.DataFrame, trk: pl.DataFrame, team_now: dict, season: str = SEASON) -> pl.DataFrame:
     """A season's player-games with tracking and the set of absent rotation teammates. Overtime games are scaled to
     regulation (x 240 / team minutes: minutes and every count), so a 2OT game isn't a minutes trend (DET 12 Nov:
@@ -249,6 +273,7 @@ def _game_table(pg: pl.DataFrame, trk: pl.DataFrame, team_now: dict, season: str
     cur = cur.join(t, on=["player_id", "game_id"], how="left").with_columns(
         *[pl.when(pl.col("ot")).then((pl.col(c) * pl.col("minutes") / pl.col("_raw_min")).round(1)).otherwise(pl.col(c)).alias(c)
           for c in ("potential_ast", "reb_chances")]).drop("_raw_min")
+    cur = _min_reg(cur, mp)
     return (cur
             .join(missing(ROT_MPG, "absent"), on=["team", "game_id"], how="left")
             .join(missing(LINEUP_MPG, "absent_wide"), on=["team", "game_id"], how="left")
@@ -370,7 +395,7 @@ def analyse(pid: int, name: str, team: str, opp: str, g: pl.DataFrame, last: pl.
     last_pot = _per36(last, "potential_ast") if last.height >= 10 else None
     last_rc = _per36(last, "reb_chances") if last.height >= 10 else None
     last_pts = _per36(last, "pts") if last.height >= 10 else None
-    base_min = float(base["minutes"].mean()) if base.height else float(g["minutes"].mean())
+    base_min = float(base["min_reg"].mean()) if base.height else float(g["min_reg"].mean())
     b_pot, b_rc, b_pts = (per36_blend(base, "potential_ast", last_pot), per36_blend(base, "reb_chances", last_rc),
                           per36_blend(base, "pts", last_pts))
     # ---- sample that matches tonight
@@ -401,7 +426,7 @@ def analyse(pid: int, name: str, team: str, opp: str, g: pl.DataFrame, last: pl.
     if est:
         cur_role = g.filter(pl.Series([est <= a and not ((key_new - est) & a) for a in absent_sets])).tail(8)
         if cur_role.height >= 2:
-            p_min = float(cur_role["minutes"].mean())
+            p_min = float(cur_role["min_reg"].mean())
             p_pot, p_rc, p_pts = (per36_blend(cur_role, "potential_ast", last_pot), per36_blend(cur_role, "reb_chances", last_rc),
                                   per36_blend(cur_role, "pts", last_pts))
     # usage: what this player picks up per minute when tonight's new absentees sit (usage.py: league prior +
@@ -422,7 +447,7 @@ def analyse(pid: int, name: str, team: str, opp: str, g: pl.DataFrame, last: pl.
         this_s = sample["season_id"].to_numpy() == SEASON
         n_comp = round(float(lw[this_s].sum() + 0.5 * lw[~this_s].sum()))  # effective games: extra absences count less
         k = 3.0  # pseudo-games of baseline
-        s_min = _wmean(sample, "minutes", w)
+        s_min = _wmean(sample, "min_reg", w)
         proj_min = (s_min * w.sum() + p_min * k + base_min * K_OLD) / (w.sum() + k + K_OLD)
         stat_of = {"potential_ast": "ast", "reb_chances": "reb", "pts": "pts"}
 
@@ -471,7 +496,7 @@ def analyse(pid: int, name: str, team: str, opp: str, g: pl.DataFrame, last: pl.
                 sits.append({"kind": "emerging", "stat": "ast" if col == "potential_ast" else "reb",
                              "text": f"{lab} per 36 up to {r36:.1f} over his last 3 (from {p36:.1f}), same lineup",
                              "strength": r36 / p36 - 1})
-        rm, pm = float(recent["minutes"].mean()), float(prior["minutes"].mean())
+        rm, pm = float(recent["min_reg"].mean()), float(prior["min_reg"].mean())
         if rm - pm >= 4:
             sits.append({"kind": "emerging", "stat": "min", "text": f"minutes up to {rm:.0f} over his last 3 (from {pm:.0f})",
                          "strength": (rm - pm) / 8})
@@ -519,7 +544,7 @@ def analyse(pid: int, name: str, team: str, opp: str, g: pl.DataFrame, last: pl.
         sits.append({"kind": "profile", "stat": "3pm", "text": shot.get("note3") or f"shot profile {shot['f3']:.2f}x on 3PA",
                      "strength": (shot["f3"] - 1) * 3})
     src = sample if sample is not None and sample.height >= 3 else g.tail(8)
-    min_sd = max(4.0, float(src["minutes"].std() or 0.0))
+    min_sd = max(4.0, float(src["min_reg"].std() or 0.0))  # blowouts are added back in simulate()
     hcols = ["season_id", "pts", "reb", "ast", pl.col("fg3m").alias("3pm")]
     hist = pl.concat([g.select(hcols), last.select(hcols)] if last.height else [g.select(hcols)], how="vertical_relaxed")
     return {"pid": pid, "name": name, "team": team, "opp": opp, "sits": sits, "hist": hist, "opp_tab": opp_tab or {},
