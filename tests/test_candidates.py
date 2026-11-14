@@ -358,3 +358,11 @@ def test_price_plays_off_by_default():
 
     b = {"kind": "single", "bet": "8+ reb", "ev": 0.2, "p": 0.3, "price": 4.0}
     assert price_plays({"near": [{"name": "X", "bets": [b]}]}, card=[]) == []
+
+
+def test_rare_this_season_overrides_last_season():
+    from nba_ladders import spots as S
+
+    assert S._rare({"own_hr": 0.21, "cur_hit": 1, "cur_n": 11})  # Robinson 4+ reb: 1/11 now, 19/77 last
+    assert not S._rare({"own_hr": 0.21, "cur_hit": 2, "cur_n": 5})  # too few games this season to override
+    assert not S._rare({"own_hr": 0.30, "cur_hit": 3, "cur_n": 11})

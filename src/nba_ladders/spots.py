@@ -698,16 +698,32 @@ def growth(b: dict) -> float:
 
 
 RARE_HR, RARE_W = 0.15, 0.5  # a line he hits under 15% of the time ranks at half weight (Traore 4+ reb 1/8, scored 19)
+# ...or under CUR_RARE_HR this season over CUR_RARE_N+ games, whatever last season says: his role changed (the user,
+# 14 Nov: Duncan Robinson 4+ reb, 1/11 this season, 19/77 last)
+CUR_RARE_HR, CUR_RARE_N = 0.125, 8
+
+
+def cur_hits(a: dict, legs) -> tuple[int, int]:
+    """(hits, games) on these legs this season."""
+    h = a.get("hist")
+    if h is None or h.is_empty():
+        return 0, 0
+    cur = h.filter(pl.col("season_id") == SEASON)
+    hit = pl.lit(True)
+    for st, k in legs:
+        hit = hit & (pl.sum_horizontal([pl.col(x) for x in st.split("+")]) >= k)
+    return int(cur.select(hit.alias("h"))["h"].sum()), cur.height
 
 
 def _rare(b: dict) -> bool:
-    return b.get("own_hr") is not None and b["own_hr"] < RARE_HR
+    if b.get("own_hr") is not None and b["own_hr"] < RARE_HR:
+        return True
+    return b.get("cur_n", 0) >= CUR_RARE_N and b["cur_hit"] / b["cur_n"] < CUR_RARE_HR
 
 
 def rank(b: dict) -> float:
     """Ranking score: Kelly growth, halved for lines he rarely reaches (lean into what he's good at)."""
-    hr = b.get("own_hr")
-    return growth(b) * (RARE_W if hr is not None and hr < RARE_HR else 1.0)
+    return growth(b) * (RARE_W if _rare(b) else 1.0)
 
 
 def _combo_ra(sim: dict) -> bool:
@@ -778,7 +794,8 @@ def bets_for(a: dict, sim: dict, mk: dict, books: dict, c: float, floor: float =
             ph = pk + c * (pm - pk)
             ev = price * ph - 1
             if ev >= floor:
-                out.append({"kind": "single", "own_hr": hit_rate(a, [(st, k)])[0], "focus": st in focus, "lean": ev < MIN_EV, "bet": f"{k}+ {st}", "book": bk, "price": price, "p_model": pm, "p_mkt": pk, "hist": hist_lab,
+                ch, cn = cur_hits(a, [(st, k)])
+                out.append({"kind": "single", "own_hr": hit_rate(a, [(st, k)])[0], "cur_hit": ch, "cur_n": cn, "focus": st in focus, "lean": ev < MIN_EV, "bet": f"{k}+ {st}", "book": bk, "price": price, "p_model": pm, "p_mkt": pk, "hist": hist_lab,
                             "p": ph, "ev": ev, "take_at": 1.10 / ph, "outlier": price * pk / 1.0 > OUTLIER})
     # SGMs from one book's ladder
     for bk in SGM_BOOKS:
@@ -823,7 +840,7 @@ def bets_for(a: dict, sim: dict, mk: dict, books: dict, c: float, floor: float =
             seen.add(shape)
             best.append(b)
     for b in best:  # a line he rarely reaches is never a card tip, only filler (Sharpe 8+ ast: 2/9 this season, 0/62 last)
-        if b["kind"] == "single" and b.get("own_hr") is not None and b["own_hr"] < RARE_HR:
+        if b["kind"] == "single" and _rare(b):
             b["lean"] = True
     a["by_stat"] = [b for b in best if b["kind"] == "single"]  # best rung per stat, every stat (the "also" list)
     best = [b for b in best if b["kind"] == "SGM" or b.get("focus", True)]  # the spot's own bets: the stats its angle drives
@@ -859,7 +876,7 @@ def apply_angle_h(a: dict, bets: list[dict], c: float, fac: dict, grp: str) -> l
             b["ev"] = b["price"] * b["p"] - 1
             b["take_at"] = 1.10 / b["p"]
             if b["kind"] == "single":
-                b["lean"] = b["ev"] < MIN_EV or (b.get("own_hr") is not None and b["own_hr"] < RARE_HR)
+                b["lean"] = b["ev"] < MIN_EV or _rare(b)
             else:
                 b["alt"] = b["ev"] < SGM_MIN_EV
     return notes
