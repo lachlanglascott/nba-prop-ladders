@@ -31,7 +31,7 @@ from itertools import combinations, product
 import numpy as np
 import polars as pl
 
-from nba_ladders import config
+from nba_ladders import config, shot_profile
 from nba_ladders.absences import player_groups
 from nba_ladders.luck import K_CONV, league_conversion
 from nba_ladders.luck import load as load_tracking
@@ -141,7 +141,13 @@ KEY_SHARE = 0.3  # (was 0.5: dropped Edwards after 5 missed of 9) an absence is 
 # Threes: 3PA per minute from the same games as his other rates (scaled with his usage bump), makes ~ Binomial at his
 # 3P% shrunk toward the league over THREE_K attempts. Singles only: the sim doesn't link threes to points yet, so no SGMs.
 THREE_K, THREE_LG = 150.0, 0.355
-PRIMARY = {"role", "bounce", "touches"}  # spot types that stand on their own
+PRIMARY = {"role", "bounce", "touches", "profile"}  # spot types that stand on their own
+# Angle K, shot profile vs defence (shot_profile.py, docs/plans/2026-11-14-shot-profile-design.md): threes allowed per
+# game x his C&S / corner mix. Predictive 2024-26 (slope 0.95 on 3PA, 1.0 on 3PM, both seasons); no threes odds history,
+# so a profile spot is graded C until live results say otherwise. Points: his points by zone x the share the defence
+# allows there, at slope 0.4 over angle H.
+PROFILE_MIN, PROFILE_3PA36, PROFILE_PTS_W = 1.10, 4.0, 0.4
+SHOT_NOTE_MIN = 0.03  # show the shot-profile line on the slate when a bet's factor is this far from 1
 # Touches: a new absence with flat minutes but a usage bump (usage.py) of this much in pts or ast per minute.
 # Sportsbet 2024-26: +2-7% bumps -5 to -7% ROI (no bump -12 to -15%), with a good opp spot (angle H >= 1.02)
 # -4%; star-sized bumps (+7%+) are priced as news (-11%). Not a standalone edge: graded C, or B with angle H.
@@ -306,7 +312,7 @@ def _lineup_weights(sample: pl.DataFrame, pid: int, tonight_in: set | None, id_n
 def analyse(pid: int, name: str, team: str, opp: str, g: pl.DataFrame, last: pl.DataFrame, tonight_out: set,
             tonight_unc: dict, id_name: dict, ca: float, cr: float, opp_f: dict, spread: float | None,
             g_last: pl.DataFrame | None = None, opp_tab: dict | None = None, grp_me: str = "W",
-            tonight_in: set | None = None, usage_fn=None) -> dict | None:
+            tonight_in: set | None = None, usage_fn=None, shot: dict | None = None) -> dict | None:
     """Situations, comparable games and the projection for one player. g = his games this season (current team).
     tonight_in = teammates (12+ min) expected to play tonight: a matching game where some of them were also
     missing is a bigger role than tonight's, so it counts less (EXTRA_OUT_W per extra absence)."""
@@ -475,7 +481,14 @@ def analyse(pid: int, name: str, team: str, opp: str, g: pl.DataFrame, last: pl.
     att = float(g["fg3a"].sum() + (last["fg3a"].sum() if last.height else 0))
     made = float(g["fg3m"].sum() + (last["fg3m"].sum() if last.height else 0))
     p3 = (made + THREE_LG * THREE_K) / (att + THREE_K)
-    rate["fg3a"] = t36 / 36 * opp_f.get("pts", 1.0) ** ow["pts"]
+    # threes allowed by tonight's defence x his shot profile (angle K, shot_profile.py: slope ~1.0 on 3PA and 3PM,
+    # 2024-26), replacing the points factor (which barely predicts threes: slope 0.13)
+    shot = shot or {}
+    rate["fg3a"] = t36 / 36 * shot.get("f3", 1.0)
+    rate["pts"] *= shot.get("fpts", 1.0) ** PROFILE_PTS_W
+    if shot.get("f3", 1.0) >= PROFILE_MIN and t36 >= PROFILE_3PA36:
+        sits.append({"kind": "profile", "stat": "3pm", "text": shot.get("note3") or f"shot profile {shot['f3']:.2f}x on 3PA",
+                     "strength": (shot["f3"] - 1) * 3})
     src = sample if sample is not None and sample.height >= 3 else g.tail(8)
     min_sd = max(4.0, float(src["minutes"].std() or 0.0))
     hcols = ["season_id", "pts", "reb", "ast", pl.col("fg3m").alias("3pm")]
@@ -708,6 +721,9 @@ def ra_ladder(a: dict, sim: dict, mk: dict, books: dict, c: float, pr: bool = Fa
 def bets_for(a: dict, sim: dict, mk: dict, books: dict, c: float, floor: float = 0.0) -> list[dict]:
     stats = {s.get("stat") for s in a["sits"] if s.get("stat") in ("ast", "reb")}
     focus = stats or {"pts", "reb", "ast", "3pm"}
+    kinds = {x["kind"] for x in a["sits"]}
+    if "profile" in kinds:  # a profile spot drives threes; alone, only threes
+        focus = {"3pm"} if not kinds & (PRIMARY - {"profile"}) else focus | {"3pm"}
     out = []
     # singles (single-stat and combined rungs) at the user's books
     for bk in SGM_BOOKS:
@@ -958,8 +974,12 @@ def build(day: date, extra_out: dict | None = None, include: set | None = None, 
             gme = grp.get(pid, "W")
             opp_f = opp_h.get((opp, gme), {})  # opponent x position, every stat (opp_position.py)
             opp_tab = {o: f for (o, gg), f in opp_h.items() if gg == gme}
+            shot = shot_profile.for_game(pid, opp, day)
+            shot["note3"], shot["note_pts"] = shot_profile.note(shot, opp, "3pm"), shot_profile.note(shot, opp, "pts")
             a = analyse(pid, pid_name.get(pid, str(pid)), team, opp, g, last, out_t, unc, id_name,
-                        ca.get(pid, 0.55), cr.get(pid, 0.55), opp_f, spreads.get(team), gl, opp_tab, gme, t_in, usage_fn)
+                        ca.get(pid, 0.55), cr.get(pid, 0.55), opp_f, spreads.get(team), gl, opp_tab, gme, t_in, usage_fn, shot)
+            if a is not None:
+                a["shot"] = shot
             forced = include is not None and a is not None and a["name"] in include
             if a is not None and pid in shift:
                 a["proj_min"] += shift[pid]
@@ -988,6 +1008,7 @@ def build(day: date, extra_out: dict | None = None, include: set | None = None, 
                 a["combo_ra"], a["big"] = _combo_ra(sim), _big(sim)
                 bs = [b for b in bets_for(a, sim, *market_probs(odds, a["name"]), c, floor=NEXT_FLOOR) if not b.get("outlier")]
                 if bs:
+                    add_shot_line(a, bs)
                     a.update(conf=c, sim_means={k: float(v.mean()) for k, v in sim.items()},
                              min_p10_90=(float(np.percentile(sim["minutes"], 10)), float(np.percentile(sim["minutes"], 90))), bets=bs)
                     for b in bs:
@@ -1009,6 +1030,7 @@ def build(day: date, extra_out: dict | None = None, include: set | None = None, 
             mk, books = market_probs(odds, a["name"])
             bs = bets_for(a, sim, mk, books, c)
             notes_h = apply_angle_h(a, bs, c, opp_h.get((opp, grp.get(pid, "W")), {}), grp.get(pid, "W"))
+            add_shot_line(a, bs)
             a.update(conf=c, sim_means={k: float(v.mean()) for k, v in sim.items()},
                      min_p10_90=(float(np.percentile(sim["minutes"], 10)), float(np.percentile(sim["minutes"], 90))), bets=bs)
             if a["combo_ra"]:
@@ -1023,6 +1045,8 @@ def build(day: date, extra_out: dict | None = None, include: set | None = None, 
                     b["grade"] = "C"  # estimated role (no game without them yet): live 2/11, model expected 4.5
                 if b.get("h") == "down":
                     b["grade"] = {"A": "B", "B": "C"}.get(b["grade"], "C")
+                if "profile" in kinds and stat_of(b) == "3pm" and b["grade"] in "AB":
+                    b["grade"] = "C"  # angle K: predictive only (no threes odds history to price-test)
                 if "touches" in kinds and not kinds & {"role", "bounce"} and b["grade"] in "AB":
                     b["grade"] = "B" if b.get("h") == "boost" else "C"  # touches alone is sub-margin (see TOUCH_MIN)
             if notes_h:
@@ -1078,6 +1102,21 @@ def conditional(day: date, base: dict) -> list[dict]:
 
 
 # ---------------------------------------------------------------- render
+def add_shot_line(a: dict, bets: list[dict]) -> None:
+    """Angle K on the slate, where relevant: the shot-profile line for each stat a bet is on (3pm, pts) whose factor is
+    SHOT_NOTE_MIN or more from 1, appended to the opponent line and to the bet's own history note."""
+    sh = a.get("shot") or {}
+    stats = {x for b in bets for x in stat_of(b).replace("/", "+").split("+")}
+    stats = {"pts" if x.endswith("p") and x[:-1].isdigit() else x for x in stats}
+    for st, f, key in (("3pm", "f3", "note3"), ("pts", "fpts", "note_pts")):
+        if st in stats and sh.get(key) and abs(sh.get(f, 1.0) - 1) >= SHOT_NOTE_MIN:
+            if sh[key] not in a.get("opp_line", ""):
+                a["opp_line"] = (a.get("opp_line", "") + " · " + sh[key]).strip(" ·")
+            for b in bets:
+                if st in stat_of(b) and sh[key] not in (b.get("hist") or ""):
+                    b["shot"] = sh[key]
+
+
 def _fmt_bet(b):
     est = "est. " if b["kind"] == "SGM" else ""
     return (f"**{b['bet']}** ({b['book'].replace('_au', '')}) {est}${b['price']:.2f} · fair ${1 / b['p']:.2f} · "

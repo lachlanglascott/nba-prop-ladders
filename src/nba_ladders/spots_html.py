@@ -59,7 +59,8 @@ th{font-size:12px;color:var(--muted);font-weight:600}td.num{font-variant-numeric
 @media (max-width:760px){.row{grid-template-columns:40px minmax(0,1fr)}.row>.betcol,.row>.why{grid-column:1/-1}.proj{grid-template-columns:repeat(2,1fr)}}
 """
 
-KIND = {"role": ("role", "Role change"), "bounce": ("bounce", "Bounce"), "emerging": ("opp", "Volume up")}
+KIND = {"role": ("role", "Role change"), "bounce": ("bounce", "Bounce"), "emerging": ("opp", "Volume up"),
+        "profile": ("opp", "Shot profile")}
 STAKE = {"A": "1u", "B": "0.5u", "C": "0.25u"}
 
 
@@ -75,7 +76,8 @@ def _bet_html(b, big=True):
            else f'<b>{esc(label)}</b> {book} {est}${b["price"]:.2f}')
     nums = (f'<div class="nums"><span>fair <b>${1 / b["p"]:.2f}</b></span><span>EV {_ev(b["ev"])}</span>'
             f'<span>take at <span class="take">${b["take_at"]:.2f}</span></span>'
-            + (f'<span>{esc(b["hist"])}</span>' if b.get("hist") else "") + '</div>')
+            + (f'<span>{esc(b["hist"])}</span>' if b.get("hist") else "")
+            + (f'<span class="shot">{esc(b["shot"])}</span>' if b.get("shot") else "") + '</div>')
     return out + (nums if big else f' · fair ${1 / b["p"]:.2f} · EV {_ev(b["ev"])} · take at <span class="take">${b["take_at"]:.2f}</span>')
 
 
@@ -90,7 +92,22 @@ def _opp_chips(a):
         v = (f.get(s, 1) - 1) * 100
         cls = "good" if v >= 2 else "warn" if v <= -2 else ""
         chips.append(f'<span class="chip {cls}">{lab} {v:+.0f}%</span>')
-    return f'<span class="chip opp">{esc(a["opp"])} vs {esc(grp or name.get("W"))}</span>' + "".join(chips)
+    return f'<span class="chip opp">{esc(a["opp"])} vs {esc(grp or name.get("W"))}</span>' + "".join(chips) + _shot_chips(a)
+
+
+def _shot_chips(a):
+    """Angle K, where relevant: a chip per stat (3PA, pts) that one of his bets is on and the shot profile moves."""
+    from nba_ladders.spots import SHOT_NOTE_MIN
+
+    sh = a.get("shot") or {}
+    shown = {b.get("shot") for b in a.get("bets", []) if b.get("shot")}
+    out = []
+    for f, key, lab in (("f3", "note3", "3PA"), ("fpts", "note_pts", "pts")):
+        v = sh.get(f, 1.0)
+        if sh.get(key) in shown and abs(v - 1) >= SHOT_NOTE_MIN:
+            cls = "good" if v > 1 else "warn"
+            out.append(f'<span class="chip {cls}" title="{esc(sh[key])}">shot profile {lab} {(v - 1) * 100:+.0f}%</span>')
+    return "".join(out)
 
 
 def _proj(a, b):
@@ -205,7 +222,8 @@ def _spot_html(a: dict) -> list[str]:
     for b in a["bets"]:
         book = b["book"].replace("_au", "")
         flag = ' <span class="chip warn">check live</span>' if b.get("outlier") else (' <span class="chip">SGM version</span>' if b.get("alt") else "")
-        H.append(f'<tr><td><span class="badge {b["grade"]}">{b["grade"]}</span></td><td><b>{"SGM " if b["kind"] == "SGM" else ""}{esc(b["bet"])}</b>{flag}<br><span class="note">{esc(b.get("hist", ""))}</span></td>'
+        H.append(f'<tr><td><span class="badge {b["grade"]}">{b["grade"]}</span></td><td><b>{"SGM " if b["kind"] == "SGM" else ""}{esc(b["bet"])}</b>{flag}<br><span class="note">{esc(b.get("hist", ""))}</span>'
+                 + (f'<br><span class="note shot">{esc(b["shot"])}</span>' if b.get("shot") else "") + '</td>'
                  f'<td>{book}</td><td class="num">{"est. " if b["kind"] == "SGM" else ""}${b["price"]:.2f}</td>'
                  f'<td class="num">${1 / b["p_model"]:.2f}</td><td class="num">${1 / b["p_mkt"]:.2f}</td>'
                  f'<td class="num"><b>${1 / b["p"]:.2f}</b></td><td class="num">{_ev(b["ev"])}</td>'
