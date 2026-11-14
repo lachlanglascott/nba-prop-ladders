@@ -91,6 +91,7 @@ FRESH_A_EV = 0.10  # fresh role player at this honest EV = grade A (card first)
 MEASURED_MIN_EV = 0.08  # a measured role (3+ games without him) makes the card only at this honest EV
 # Stakes: quarter-Kelly on the honest p (the user, 14 Nov), 1u = 1% of bankroll, rounded to 0.05u, 0.1u-1u.
 KELLY_FRAC, UNIT_PCT, STAKE_MIN, STAKE_MAX = 0.25, 0.01, 0.10, 1.0
+NO_ANGLE_MAX, NO_ANGLE_EV = 0.25, 0.03  # next-best fallback: no-angle plays (lost in the backtest) at most 0.25u
 SGM_FACTOR = 0.90  # fallback: builder ≈ this x product of the AU-median legs (when the book's own legs aren't listed)
 # Builder ≈ factor x product of THE SAME BOOK's legs, by shape (Black 7 Nov slips, bets/sgm_quotes.csv; provisional):
 # uneven (one leg <= $2, one >= $3): 1.08-1.28x (no correlation charged); even mid legs 0.95x; long legs (all >= $5) 0.78x
@@ -574,7 +575,8 @@ def stake_units(b: dict) -> float:
     """Quarter-Kelly on the honest p, in units (1u = UNIT_PCT of bankroll), floored at STAKE_MIN (leans, filler)
     and capped at STAKE_MAX."""
     f = max((b["p"] * b["price"] - 1) / (b["price"] - 1), 0.0) * KELLY_FRAC
-    return float(np.clip(round(f / UNIT_PCT / 0.05) * 0.05, STAKE_MIN, STAKE_MAX))
+    cap = NO_ANGLE_MAX if b.get("no_angle") else STAKE_MAX
+    return float(np.clip(round(f / UNIT_PCT / 0.05) * 0.05, STAKE_MIN, cap))
 
 
 def stake(b: dict) -> str:
@@ -1223,15 +1225,22 @@ def next_best(res: dict, card: list, cond: list | None = None, reserves: int = 2
     for c in cond or []:
         for a, b in c["bets"]:
             pool.append((a, {**b, "if_sits": f"{c['player']} sits ({c['p']:.0%})"}))
+    if len({a["name"] for a, _ in pool} - have) < need:  # the user, 14 Nov: still want a next best on a quiet night
+        for a in res.get("near", []):  # no lineup angle: labelled, NO_ANGLE_MAX stake, only at NO_ANGLE_EV+
+            for b in a["bets"]:
+                if not b.get("outlier") and b["ev"] >= NO_ANGLE_EV and not _rare(b):
+                    pool.append((a, {**b, "no_angle": True}))
     # a real angle beats a bare projection at the same EV
     angle = lambda a: any(x["kind"] in PRIMARY for x in a["sits"])
     weight = lambda a: 1.3 if angle(a) else 1.2 if a.get("trend") else STAR_NO_ANGLE if a.get("star") else 1.0
     pool.sort(key=lambda ab: -growth(ab[1]) * weight(ab[0]))
-    out = []
+    out, per_game = [], {}
     for a, b in pool:
-        if a["name"] in have:
+        game = frozenset((a["team"], a["opp"]))
+        if a["name"] in have or per_game.get(game, 0) >= PER_GAME:
             continue
         have.add(a["name"])
+        per_game[game] = per_game.get(game, 0) + 1
         out.append((a, b))
         if len(out) >= need + reserves:
             break
