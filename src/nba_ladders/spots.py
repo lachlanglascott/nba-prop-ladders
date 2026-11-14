@@ -227,6 +227,9 @@ OT_TEAM_MIN = 250  # team minutes above this = overtime (regulation 240, +25 per
 OT_SCALE = ("minutes", "pts", "reb", "oreb", "dreb", "ast", "fgm", "fga", "fg3m", "fg3a", "ftm", "fta", "tov", "pf")
 
 
+_WARNED: set = set()
+
+
 def _min_reg(cur: pl.DataFrame, mp: pl.DataFrame) -> pl.DataFrame:
     """min_reg = minutes with that game's blowout effect taken out (blowout.side_shift at the final margin, less the
     typical-game base), so the minutes projection isn't cut twice: once by past blowouts in his average, and again by
@@ -990,7 +993,8 @@ def build(day: date, extra_out: dict | None = None, include: set | None = None, 
     gt = _game_table(pg, trk, team_now)
     recent = gt.filter(pl.col("game_date") >= pl.col("game_date").max() - timedelta(days=3), pl.col("minutes") >= 10)
     stale = recent.filter(pl.col("potential_ast").is_null()).select("game_date").unique().sort("game_date")["game_date"].to_list()
-    if stale:  # 14 Nov: Dosunmu's 1-potential-assist game was missing, and the model leaned on stale volume
+    if stale and tuple(stale) not in _WARNED:  # 14 Nov: Dosunmu's 1-potential-assist game was missing (once per run)
+        _WARNED.add(tuple(stale))
         print(f"WARNING tracking missing for {', '.join(map(str, stale))}: run sources.tracking --seasons 2026-27 first")
     gt_last = _game_table(pg, trk, team_now, str(int(SEASON) - 1))
     cur = pg.filter(pl.col("season_id") == SEASON)
