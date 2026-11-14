@@ -951,6 +951,10 @@ def build(day: date, extra_out: dict | None = None, include: set | None = None, 
     games = sorted(rep["matchup"].drop_nulls().unique().to_list())
     teams = {t: m for m in games for t in m.split("@")}
     gt = _game_table(pg, trk, team_now)
+    recent = gt.filter(pl.col("game_date") >= pl.col("game_date").max() - timedelta(days=3), pl.col("minutes") >= 10)
+    stale = recent.filter(pl.col("potential_ast").is_null()).select("game_date").unique().sort("game_date")["game_date"].to_list()
+    if stale:  # 14 Nov: Dosunmu's 1-potential-assist game was missing, and the model leaned on stale volume
+        print(f"WARNING tracking missing for {', '.join(map(str, stale))}: run sources.tracking --seasons 2026-27 first")
     gt_last = _game_table(pg, trk, team_now, str(int(SEASON) - 1))
     cur = pg.filter(pl.col("season_id") == SEASON)
     mpg = dict(cur.group_by("player_id").agg(pl.col("minutes").mean()).iter_rows())
