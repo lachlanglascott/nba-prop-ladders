@@ -31,6 +31,7 @@ MIN_EV = 0.04
 THREE_GAP, THREE_GAP_MAX, THREE_PRICE, THREE_N = 1.15, 2.0, (2.5, 10.0), 6
 FLAT_MIN = 1.05  # L3 minutes / season below this = minutes flat (the +8% subset)
 STAKE = "0.25u"
+TOP_N = 5  # friend's tips shown per slate (bets + ideas)
 LAB = {"A": "ast", "R": "reb", "M": "3pm"}
 
 
@@ -111,6 +112,9 @@ def tips(day: date) -> dict:
         best.setdefault(b["name"], b)  # one rung per player: the biggest gap
     out["ideas"] += sorted(best.values(), key=lambda b: -b["gap"])[:THREE_N]
     out["bets"].sort(key=lambda b: (not b["bet_ok"], -(b["opp_ast"] >= 1.02), -b["ev"]))
+    # the user, 14 Nov: just the top TOP_N in all (assist trends first, then the biggest-gap ideas)
+    out["bets"] = out["bets"][:TOP_N]
+    out["ideas"] = sorted(out["ideas"], key=lambda b: -(b["gap"] or 0))[:max(TOP_N - len(out["bets"]), 0)]
     out["ideas"].sort(key=lambda b: (b["stat"], -(b["gap"] or 0)))
     return out
 

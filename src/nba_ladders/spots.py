@@ -78,6 +78,19 @@ MKT_RATIO = np.array([0.934, 0.929, 0.899, 0.889, 0.856, 0.82, 0.789, 0.792, 0.7
 def market_ratio(price: float) -> float:
     return float(np.interp(np.log(price), np.log(MKT_PRICE), MKT_RATIO))
 CONF_MIN, CONF_MAX = 0.08, 0.35
+# Method review 14 Nov (live 4-13 Nov, 152 graded bets; Sportsbet 2024-26 role proxy, 167k rungs):
+# - raw model expected 59.6 hits, 41 landed; the honest blend expected 40.1. Log loss best at confidence 0.1-0.2,
+#   so a flat CONF_FLAT replaces the 0.18-0.35 ladder (the 0.35 measured-role cap gave the model too much say).
+# - a measured role (3+ games without him) is priced: -16% vs -15% baseline. A FRESH absence (first game without
+#   him, or late news) is the edge: -9% overall, role players (normal minutes < FRESH_MPG) -1%, and +15% where the
+#   model's EV > 10% (n=156, CI includes 0). Live IF bets (late scratches) 8 hits vs 5.1 market.
+# - grades didn't order results (A 4/13 live), so stakes are flat; the grade is a priority label.
+CONF_FLAT = 0.15
+FRESH_MPG = 24.0  # a fresh absence lifts role players (his normal minutes under this), not starters
+FRESH_A_EV = 0.10  # fresh role player at this honest EV = grade A (card first)
+MEASURED_MIN_EV = 0.08  # a measured role (3+ games without him) makes the card only at this honest EV
+# Stakes: quarter-Kelly on the honest p (the user, 14 Nov), 1u = 1% of bankroll, rounded to 0.05u, 0.1u-1u.
+KELLY_FRAC, UNIT_PCT, STAKE_MIN, STAKE_MAX = 0.25, 0.01, 0.10, 1.0
 SGM_FACTOR = 0.90  # fallback: builder ≈ this x product of the AU-median legs (when the book's own legs aren't listed)
 # Builder ≈ factor x product of THE SAME BOOK's legs, by shape (Black 7 Nov slips, bets/sgm_quotes.csv; provisional):
 # uneven (one leg <= $2, one >= $3): 1.08-1.28x (no correlation charged); even mid legs 0.95x; long legs (all >= $5) 0.78x
@@ -141,7 +154,9 @@ KEY_SHARE = 0.3  # (was 0.5: dropped Edwards after 5 missed of 9) an absence is 
 # Threes: 3PA per minute from the same games as his other rates (scaled with his usage bump), makes ~ Binomial at his
 # 3P% shrunk toward the league over THREE_K attempts. Singles only: the sim doesn't link threes to points yet, so no SGMs.
 THREE_K, THREE_LG = 150.0, 0.355
-PRIMARY = {"role", "bounce", "touches", "profile"}  # spot types that stand on their own
+# Spot types that stand on their own. Touches (usage up, minutes flat) is not one since 14 Nov (0/5 live, -5 to -7%
+# backtest): the usage bump stays in every projection, and the situation is shown as context only.
+PRIMARY = {"role", "bounce", "profile"}
 # Angle K, shot profile vs defence (shot_profile.py, docs/plans/2026-11-14-shot-profile-design.md): threes allowed per
 # game x his C&S / corner mix. Predictive 2024-26 (slope 0.95 on 3PA, 1.0 on 3PM, both seasons); no threes odds history,
 # so a profile spot is graded C until live results say otherwise. Points: his points by zone x the share the defence
@@ -536,24 +551,34 @@ def simulate(a: dict, n: int = N_SIM) -> dict:
 
 
 def confidence(a: dict, unc_team: float, filed: bool) -> float:
-    """How far to move from the market toward the model. Replay of 3 slates (167 bets): the model's
-    disagreement was worth ~15-20% weight (two-season backtest agreed: small); capped by spot type."""
-    c = 0.18
-    if a["n_comp"] >= 3:
-        c += 0.10
-    elif a["n_comp"] == 0 and a["key_new"]:
-        c -= 0.05
-    c += 0.04 if filed else -0.04
-    c -= 0.06 * min(unc_team, 1.0)  # uncertain teammates tonight
+    """How far to move from the market toward the model: flat CONF_FLAT (live log loss best at 0.1-0.2), less for
+    uncertain teammates tonight, an unfiled report, or a rookie / tiny sample."""
+    c = CONF_FLAT - 0.05 * min(unc_team, 1.0) - (0.0 if filed else 0.02)
     if a["last_games"] < 10 and a["games"] < 8:
-        c -= 0.06  # rookie / tiny sample
-    if a["min_sd"] > 7:
-        c -= 0.04
+        c -= 0.03
+    return float(np.clip(c, CONF_MIN, CONF_FLAT))
+
+
+def tier(a: dict) -> str:
+    """'fresh' = first game without a key teammate (or late lineup news) for a role player; 'fresh_starter' = the same
+    for a starter; 'measured' = a role he's already played 3+ times; else ''."""
     kinds = {x["kind"] for x in a["sits"]}
-    cap = CONF_MAX if "role" in kinds and a["n_comp"] >= 3 else 0.30
-    if a["key_new"] and a["n_comp"] == 0:
-        cap = EST_CONF  # minutes guessed (no game without them yet): live 2/11 vs model 4.5 expected, 6 Nov
-    return float(np.clip(c, CONF_MIN, cap))
+    news = any(x.get("news") for x in a["sits"] if x["kind"] == "role")
+    fresh = "role" in kinds and ((a["key_new"] and a["n_comp"] == 0) or news)
+    if fresh:
+        return "fresh" if a["base_min"] < FRESH_MPG else "fresh_starter"
+    return "measured" if "role" in kinds and a["n_comp"] >= 3 else ""
+
+
+def stake_units(b: dict) -> float:
+    """Quarter-Kelly on the honest p, in units (1u = UNIT_PCT of bankroll), floored at STAKE_MIN (leans, filler)
+    and capped at STAKE_MAX."""
+    f = max((b["p"] * b["price"] - 1) / (b["price"] - 1), 0.0) * KELLY_FRAC
+    return float(np.clip(round(f / UNIT_PCT / 0.05) * 0.05, STAKE_MIN, STAKE_MAX))
+
+
+def stake(b: dict) -> str:
+    return f"{stake_units(b):.2f}".rstrip("0").rstrip(".") + "u"
 
 
 # ---------------------------------------------------------------- pricing and bets
@@ -865,19 +890,18 @@ def ladder_now(a: dict, sim: dict, c: float) -> list[dict]:
     return out
 
 
-def grade(ev: float, c: float, kinds: set | None = None, outlier: bool = False) -> str:
-    """A needs a lineup role / backup / emerging potentials spot; conversion bounces and minutes trends cap at B."""
+def grade(ev: float, tier_: str = "", outlier: bool = False) -> str:
+    """Priority label (stakes are flat): A = fresh absence, role player, honest EV 10%+ (the backtested edge);
+    B = any other bet clearing the bar; C = outliers and thin edges (and capped elsewhere: profile, touches)."""
     if outlier:
         return "C"
-    strong = bool(kinds and "role" in kinds)
-    if c >= 0.28 and ev >= 0.10 and strong:
+    if tier_ == "fresh" and ev >= FRESH_A_EV:
         return "A"
-    if ev >= 0.07:
+    if ev >= 0.07 or tier_ in ("fresh", "fresh_starter"):
         return "B"
     return "C"
 
 
-STAKE = {"A": "1u", "B": "0.5u", "C": "0.25u"}
 
 
 # ---------------------------------------------------------------- the slate
@@ -1038,11 +1062,11 @@ def build(day: date, extra_out: dict | None = None, include: set | None = None, 
             if a["big"]:
                 a["pr_ladder"] = ra_ladder(a, sim, mk, books, c, pr=True)
             kinds = {x["kind"] + ("-vol" if x["kind"] == "emerging" and x.get("stat") in ("ast", "reb") else "") for x in a["sits"]}
-            est = (bool(a["key_new"]) and a["n_comp"] == 0 and "role" in kinds) or (any(x["kind"] == "role" for x in a["sits"]) and all(x.get("news") for x in a["sits"] if x["kind"] == "role"))
+            a["tier"] = tier(a)
             for b in bs:
-                b["grade"] = grade(b["ev"], b.get("c", c), kinds, b.get("outlier", False))
-                if est and b["grade"] in "AB":
-                    b["grade"] = "C"  # estimated role (no game without them yet): live 2/11, model expected 4.5
+                b["grade"] = grade(b["ev"], a["tier"], b.get("outlier", False))
+                if a["tier"] == "measured" and b["ev"] < MEASURED_MIN_EV and not kinds & {"bounce", "profile"}:
+                    b["lean" if b["kind"] == "single" else "alt"] = True  # priced role: card only at a bigger edge
                 if b.get("h") == "down":
                     b["grade"] = {"A": "B", "B": "C"}.get(b["grade"], "C")
                 if "profile" in kinds and stat_of(b) == "3pm" and b["grade"] in "AB":
@@ -1278,10 +1302,10 @@ def render(res: dict, cond: list[dict]) -> str:
     for a, b in card:
         sg = next((x for x in a["bets"] if x["kind"] == "SGM" and x is not b), None)
         if b.get("if_sits"):
-            L.append(f"| **If** | 0.5u | **{a['name']}** ({a['team']} vs {a['opp']}) | **only if {b['if_sits']}**: {_fmt_bet(b)} | {proj_line(a, b)}{_also_md(a, b)} | — | "
+            L.append(f"| **If** | {stake(b)} | **{a['name']}** ({a['team']} vs {a['opp']}) | **only if {b['if_sits']}**: {_fmt_bet(b)} | {proj_line(a, b)}{_also_md(a, b)} | — | "
                      f"{_why(a, b)} |")
             continue
-        L.append(f"| **{'Lean' if b.get('lean') else b['grade']}** | {'0.25u' if b.get('lean') else STAKE[b['grade']]} | **{a['name']}** ({a['team']} vs {a['opp']}) | {_fmt_bet(b)} | {proj_line(a, b)}{_also_md(a, b)} | "
+        L.append(f"| **{'Lean' if b.get('lean') else b['grade']}** | {stake(b)} | **{a['name']}** ({a['team']} vs {a['opp']}) | {_fmt_bet(b)} | {proj_line(a, b)}{_also_md(a, b)} | "
                  f"{_fmt_bet(sg) if sg else '—'} | {_why(a, b)}" + (f"; {a['opp_line']}" if a.get('opp_line') else "") + " |")
     pp = price_plays(res, card)
     if pp:
@@ -1369,7 +1393,8 @@ def save(res: dict, cond: list[dict]) -> None:
             rows.append({"day": res["day"], "player": a["name"], "team": a["team"], "kind": b["kind"], "bet": b["bet"],
                          "book": b["book"], "price": b["price"], "p": b["p"], "p_model": b["p_model"], "p_mkt": b["p_mkt"],
                          "ev": b["ev"], "grade": b["grade"], "conf": a["conf"], "card": (a["name"], b["bet"]) in shown, "alt": bool(b.get("alt")),
-                         "situations": "; ".join(x["kind"] for x in a["sits"])})
+                         "situations": "; ".join(x["kind"] for x in a["sits"]), "tier": a.get("tier", ""),
+                         "base_min": a["base_min"], "stake": stake_units(b)})
     for c in cond:
         for a, b in c["bets"]:
             rows.append({"day": res["day"], "player": a["name"], "team": a["team"], "kind": b["kind"], "bet": b["bet"],
@@ -1402,6 +1427,27 @@ def save(res: dict, cond: list[dict]) -> None:
     pl.DataFrame(rows, infer_schema_length=None).write_parquet(out)
 
 
+def closing_prices(day: date) -> dict:
+    """{(player_key, book, stat, k): (price, minutes before tip)} from each event's last cached odds snapshot before
+    tip-off (take a snapshot ~30 min before the first game for this to mean anything)."""
+    o = load_cached("live")
+    if o.is_empty():
+        return {}
+    o = o.filter(pl.col("side") == "Over", pl.col("threshold").is_not_null()).with_columns(
+        pl.col("commence_time").str.to_datetime(time_zone="UTC").alias("tip"),
+        pl.col("snapshot").str.to_datetime("%Y%m%dT%H%M%SZ", strict=False).dt.replace_time_zone("UTC").alias("snap"))
+    o = o.filter(pl.col("snap") < pl.col("tip"),
+                 pl.col("tip").dt.convert_time_zone("America/New_York").dt.date() == day)
+    if o.is_empty():
+        return {}
+    last = o.group_by("event_id").agg(pl.col("snap").max())
+    o = o.join(last, on=["event_id", "snap"])
+    out = {}
+    for pn, bk, st, k, px, tip, sn in o.select("player", "bookmaker", "stat", "threshold", "price", "tip", "snap").iter_rows():
+        out[(player_key(pn), bk, st, k)] = (px, (tip - sn).total_seconds() / 60)
+    return out
+
+
 def grade_day(day: date) -> pl.DataFrame:
     """Score a saved card: hits vs honest / model / market expectation, flat-stake P&L."""
     df = pl.read_parquet(config.DATA_PROCESSED / "spots" / f"{day}.parquet")
@@ -1424,7 +1470,18 @@ def grade_day(day: date) -> pl.DataFrame:
             legs = [(st, int(k))]
         col = {"3pm": "fg3m"}
         hits.append(all(sum(b[col.get(s, s)] for s in st.split("+")) >= k for st, k in legs))
-    return df.with_columns(pl.Series("hit", hits, dtype=pl.Boolean))
+    close = closing_prices(day)
+    cl, mins = [], []
+    for r in df.iter_rows(named=True):
+        c = None
+        if r["kind"] == "single":
+            k, st = r["bet"].split("+ ")
+            c = close.get((player_key(r["player"]), r["book"], st, float(k) - 0.5)) or close.get((player_key(r["player"]), r["book"], st, float(k)))
+        cl.append(c[0] if c else None)
+        mins.append(c[1] if c else None)
+    return df.with_columns(pl.Series("hit", hits, dtype=pl.Boolean), pl.Series("close", cl, dtype=pl.Float64),
+                           pl.Series("close_min", mins, dtype=pl.Float64)).with_columns(
+        (pl.col("price") / pl.col("close") - 1).alias("clv"))  # > 0: we beat the closing price
 
 
 LIVE_FROM = date(2026, 11, 4)  # first slate published before tip-off (earlier days are in-sample replays)

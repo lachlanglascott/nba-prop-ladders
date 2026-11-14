@@ -187,9 +187,17 @@ def test_spots_market_and_grades():
     from nba_ladders import spots as S
 
     assert abs(S.market_ratio(1.24) - 0.934) < 1e-6 and S.market_ratio(5.62) < S.market_ratio(2.24)  # longshot bias
-    assert S.grade(0.15, 0.30, {"role"}) == "A"
-    assert S.grade(0.15, 0.30, {"bounce"}) == "B"  # only lineup roles make A
-    assert S.grade(0.50, 0.30, {"role"}, outlier=True) == "C"
+    assert S.grade(0.15, "fresh") == "A"  # fresh absence, role player, EV 10%+
+    assert S.grade(0.15, "measured") == "B" and S.grade(0.15, "fresh_starter") == "B"  # only fresh role players make A
+    assert S.grade(0.05, "fresh") == "B" and S.grade(0.05, "") == "C"
+    assert S.grade(0.50, "fresh", outlier=True) == "C"
+    base = {"key_new": {1}, "n_comp": 0, "base_min": 18.0, "sits": [{"kind": "role", "text": "x"}]}
+    assert S.tier(base) == "fresh" and S.tier({**base, "base_min": 30.0}) == "fresh_starter"
+    assert S.tier({**base, "n_comp": 4}) == "measured" and S.tier({**base, "sits": []}) == ""
+    # quarter-Kelly, 1u = 1% bankroll: p .40 at $3.00 -> full 10%, quarter 2.5% -> capped 1u; thin edges floor at 0.1u
+    assert S.stake_units({"p": 0.40, "price": 3.0}) == 1.0 and S.stake({"p": 0.40, "price": 3.0}) == "1u"
+    assert S.stake_units({"p": 0.27, "price": 4.0}) == 0.65  # full 2.67% -> quarter 0.67% -> 0.65u
+    assert S.stake_units({"p": 0.20, "price": 4.0}) == 0.1
     a = {"sits": [{"kind": "bounce", "stat": "ast", "text": "ast"}, {"kind": "bounce", "stat": "reb", "text": "reb"}]}
     assert S._why(a, {"kind": "single", "bet": "8+ reb"}) == "reb"
     assert S._why(a, {"kind": "SGM", "bet": "12p/5a"}) == "ast"

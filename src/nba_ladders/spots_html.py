@@ -61,7 +61,12 @@ th{font-size:12px;color:var(--muted);font-weight:600}td.num{font-variant-numeric
 
 KIND = {"role": ("role", "Role change"), "bounce": ("bounce", "Bounce"), "emerging": ("opp", "Volume up"),
         "profile": ("opp", "Shot profile")}
-STAKE = {"A": "1u", "B": "0.5u", "C": "0.25u"}
+
+
+def _stake(b):
+    from nba_ladders.spots import stake
+
+    return stake(b)
 
 
 def _ev(ev):
@@ -272,7 +277,7 @@ def render_html(res: dict, cond: list[dict]) -> str:
     for a, b in card:
         sg = next((x for x in a["bets"] if x["kind"] == "SGM" and x is not b), None)
         kinds = "".join(f'<span class="chip {KIND[x["kind"]][0]}">{KIND[x["kind"]][1]}</span>' for x in a["sits"] if x["kind"] in KIND)
-        g, stake = ("C", "0.25u · lean") if b.get("lean") else ("B", "0.5u · only if he sits") if b.get("if_sits") else (b["grade"], STAKE[b["grade"]])
+        g, stake = ("C", _stake(b) + " · lean") if b.get("lean") else ("B", _stake(b) + " · only if he sits") if b.get("if_sits") else (b["grade"], _stake(b))
         mark = "L" if b.get("lean") else "IF" if b.get("if_sits") else g
         cond_chip = f'<span class="chip warn">Only if {esc(b["if_sits"])}</span>' if b.get("if_sits") else ""
         H.append(f'<div class="row"><span class="badge {g}">{mark}</span>'
@@ -388,7 +393,7 @@ def render_next_html(res: dict, card: list, picks: list) -> str:
          (f'<h1>Next best · {day:%a %d %b}</h1><p class="sub">Only {firm} firm tip{"s" * (firm != 1)} cleared the card tonight{" (the rest are leans or IF bets that may not trigger)" if firm < len(card) else ""}. '
          f'These are the next {need} to make {MIN_TIPS}, plus reserves in case a price has moved.</p>'),
          ('<div class="panel"><p class="note" style="margin:0">These are a step below card quality. Stake them smaller than the card: '
-         '<b>0.25u</b>, or 0.5u for the IF bets once the player is confirmed out. A negative EV means the price is just under our honest fair. '
+         'quarter-Kelly on the honest chance (shown per bet, 0.1u minimum; IF bets only once the player is confirmed out). A negative EV means the price is just under our honest fair. '
          'Take those only at the <span class="take">take at</span> price or better. "No lineup angle" means a projection against the price, '
          'without a teammate change behind it.</p></div>'),
          '<h2>On the card</h2><div class="card-list">']
@@ -409,7 +414,7 @@ def render_next_html(res: dict, card: list, picks: list) -> str:
             if b["ev"] < 0:
                 tag += '<span class="chip warn">Just under fair: take-at price only</span>'
             H.append(f'<div class="row"><span class="badge C">{i}</span><div class="who"><b>{esc(a["name"])}</b>'
-                     f'<small>{esc(a["team"])} vs {esc(a["opp"])} · stake 0.25u</small><div class="chips">{tag}</div></div>'
+                     f'<small>{esc(a["team"])} vs {esc(a["opp"])} · stake {_stake(b)}</small><div class="chips">{tag}</div></div>'
                      f'<div class="betcol">{_bet_html(b)}{_proj(a, b)}</div><div class="why">{esc(_why(a, b))}<div class="chips">{_opp_chips(a)}</div></div></div>')
         H.append("</div>")
     H.append("<h2>The detail</h2>")
