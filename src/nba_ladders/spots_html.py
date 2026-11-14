@@ -60,7 +60,7 @@ th{font-size:12px;color:var(--muted);font-weight:600}td.num{font-variant-numeric
 """
 
 KIND = {"role": ("role", "Role change"), "bounce": ("bounce", "Bounce"), "emerging": ("opp", "Volume up"),
-        "profile": ("opp", "Shot profile")}
+        "profile": ("opp", "Shot profile"), "opp_bigs": ("opp", "Opp bigs out")}
 
 
 def _stake(b):

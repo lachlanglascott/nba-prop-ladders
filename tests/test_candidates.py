@@ -366,3 +366,11 @@ def test_rare_this_season_overrides_last_season():
     assert S._rare({"own_hr": 0.21, "cur_hit": 1, "cur_n": 11})  # Robinson 4+ reb: 1/11 now, 19/77 last
     assert not S._rare({"own_hr": 0.21, "cur_hit": 2, "cur_n": 5})  # too few games this season to override
     assert not S._rare({"own_hr": 0.30, "cur_hit": 3, "cur_n": 11})
+
+
+def test_opp_bigs_factor():
+    from nba_ladders import spots as S
+
+    assert S.opp_bigs_factor(0) == 1.0
+    assert abs(S.opp_bigs_factor(1) - 1.02) < 1e-9 and abs(S.opp_bigs_factor(2) - 1.095) < 1e-9
+    assert 1.0 < S.opp_bigs_factor(0.5) < S.opp_bigs_factor(1)  # a questionable big counts by his chance of sitting

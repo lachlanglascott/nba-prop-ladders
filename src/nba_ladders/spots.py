@@ -251,6 +251,18 @@ def _min_reg(cur: pl.DataFrame, mp: pl.DataFrame) -> pl.DataFrame:
                           pl.Series("margin", margin)).drop("_tp", "_op", "_mpg")
 
 
+# Opponent's key bigs out (B, 24+ mpg), 2023-26 bigs 15+ min: pts/reb per minute vs expected after angle H, 1 out
+# +2.0% / +1.9% (se 0.9), 2 out a further +7.4% / +8.2% (se 2.0), all three seasons. Books barely move (p_book 0.27
+# either way): Sportsbet pts overs -14% none out, +0.5% with 2 out (n=744); reb -16% / -9%. In the projection, and
+# shown as context; not a stand-alone spot (break-even at best). Recency (opponent's last 5 games) tested: slope ~0.
+OPP_BIG_MPG, OPP_BIG_1, OPP_BIG_2 = 24.0, 0.02, 0.075
+
+
+def opp_bigs_factor(n_out: float) -> float:
+    """Multiplier on a big's pts/reb rates for n_out (expected) opposing key bigs sitting."""
+    return 1.0 + OPP_BIG_1 * min(n_out, 1.0) + OPP_BIG_2 * float(np.clip(n_out - 1.0, 0.0, 1.0))
+
+
 def _game_table(pg: pl.DataFrame, trk: pl.DataFrame, team_now: dict, season: str = SEASON) -> pl.DataFrame:
     """A season's player-games with tracking and the set of absent rotation teammates. Overtime games are scaled to
     regulation (x 240 / team minutes: minutes and every count), so a 2OT game isn't a minutes trend (DET 12 Nov:
@@ -1043,6 +1055,11 @@ def build(day: date, extra_out: dict | None = None, include: set | None = None, 
         unc = {p: status[p][1] for p in roster if p in status and SAFE_P <= status[p][1] < OUT_P and p not in out_t}
         wide = [p for p, t in team_now.items() if t == team and mpg.get(p, 0) >= LINEUP_MPG]
         t_in = {p for p in wide if p not in out_t and status.get(p, ("", 0, ""))[1] < SAFE_P}
+        # the opponent's key bigs (B, 24+ mpg) tonight, each weighted by his chance of sitting
+        opp_bigs = {p: (1.0 if p in (extra_out or {}).get(opp, set()) else status.get(p, ("", 0, ""))[1])
+                    for p, t in team_now.items() if t == opp and grp.get(p, "W") == "B" and mpg.get(p, 0) >= OPP_BIG_MPG}
+        n_opp_big = sum(opp_bigs.values())
+        f_opp_big = opp_bigs_factor(n_opp_big)
         cands = cur.filter(pl.col("team") == team).group_by("player_id").agg(pl.col("minutes").tail(5).mean().alias("m5"))
         for pid, m5 in cands.iter_rows():
             if team_now.get(pid) != team or m5 < PRICE_MPG or pid in out_t:
@@ -1065,6 +1082,12 @@ def build(day: date, extra_out: dict | None = None, include: set | None = None, 
                         ca.get(pid, 0.55), cr.get(pid, 0.55), opp_f, spreads.get(team), gl, opp_tab, gme, t_in, usage_fn, shot)
             if a is not None:
                 a["shot"] = shot
+                if gme == "B" and f_opp_big > 1.0:  # opponent's bigs out: his points and rebounds per minute go up
+                    a["rate"]["pts"] *= f_opp_big
+                    a["rate"]["reb"] *= f_opp_big
+                    outs = ", ".join(f"{pid_name.get(p, p)}" + ("" if v >= OUT_P else f" ({v:.0%} to sit)")
+                                     for p, v in opp_bigs.items() if v >= SAFE_P)
+                    a["sits"].append({"kind": "opp_bigs", "text": f"{opp} bigs out: {outs} → his pts/reb x{f_opp_big:.2f}"})
             forced = include is not None and a is not None and a["name"] in include
             if a is not None and pid in shift:
                 a["proj_min"] += shift[pid]
