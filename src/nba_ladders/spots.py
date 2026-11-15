@@ -33,7 +33,7 @@ import polars as pl
 
 from nba_ladders import config, shot_profile
 from nba_ladders.absences import player_groups
-from nba_ladders.luck import K_CONV, league_conversion
+from nba_ladders.luck import K_CONV
 from nba_ladders.luck import load as load_tracking
 from nba_ladders.market import TEAM_ABBR, latest
 from nba_ladders.opp_position import BOOST_C, OPP_W, angle_h
@@ -296,13 +296,30 @@ def _game_table(pg: pl.DataFrame, trk: pl.DataFrame, team_now: dict, season: str
             .sort("player_id", "game_date"))
 
 
+LG_NOW_MIN = 1500  # player-games of this season before its own league conversion is used (else last season's)
+
+
 def _conversions(trk: pl.DataFrame) -> tuple[dict, dict]:
-    lg = league_conversion(trk.filter(pl.col("season_id") != SEASON))
-    agg = trk.group_by("player_id").agg(pl.col("ast").sum(), pl.col("potential_ast").sum(),
-                                        pl.col("reb").sum(), pl.col("reb_chances").sum())
-    ca = {r[0]: (r[1] + K_CONV["ast"] * lg["ast"]) / (r[2] + K_CONV["ast"]) for r in agg.select("player_id", "ast", "potential_ast").iter_rows()}
-    cr = {r[0]: (r[1] + K_CONV["reb"] * lg["reb"]) / (r[2] + K_CONV["reb"]) for r in agg.select("player_id", "reb", "reb_chances").iter_rows()}
-    return ca, cr
+    """Career conversion (assists / potentials, rebounds / chances), season-normalised: each season's counts are
+    compared with that season's league rate, and the player's relative rate is applied to this season's league rate.
+    The NBA's rebound-chance count changes between seasons (per 36: 11.1 in 2024-25, 9.4 in 2025-26, 12.2 in 2026-27;
+    league conversion 0.59 / 0.70 / 0.54), so a raw career rate overshot this season's rebounds by 18% (14 Nov)."""
+    by_s = trk.group_by("season_id").agg((pl.col("ast").sum() / pl.col("potential_ast").sum()).alias("lg_ast"),
+                                          (pl.col("reb").sum() / pl.col("reb_chances").sum()).alias("lg_reb"), pl.len().alias("n"))
+    cur = by_s.filter(pl.col("season_id") == SEASON)
+    prev = by_s.filter(pl.col("season_id") < SEASON).sort("season_id").tail(1)
+    now = cur if cur.height and cur["n"][0] >= LG_NOW_MIN else prev
+    lg_now = {"ast": float(now["lg_ast"][0]), "reb": float(now["lg_reb"][0])}
+    t = trk.join(by_s, on="season_id").with_columns((pl.col("potential_ast") * pl.col("lg_ast")).alias("e_ast"),
+                                                   (pl.col("reb_chances") * pl.col("lg_reb")).alias("e_reb"))
+    agg = t.group_by("player_id").agg(pl.col("ast").sum(), pl.col("e_ast").sum(), pl.col("potential_ast").sum(),
+                                      pl.col("reb").sum(), pl.col("e_reb").sum(), pl.col("reb_chances").sum())
+    out = {}
+    for st, e, ch in (("ast", "e_ast", "potential_ast"), ("reb", "e_reb", "reb_chances")):
+        lg = float(t[st].sum() / t[ch].sum())  # pseudo-chances at an average rate: K_CONV chances' worth of league play
+        out[st] = {r[0]: (r[1] + K_CONV[st] * lg) / (r[2] + K_CONV[st] * lg) * lg_now[st]
+                   for r in agg.select("player_id", st, e).iter_rows()}
+    return out["ast"], out["reb"]
 
 
 # ---------------------------------------------------------------- situations + projection
