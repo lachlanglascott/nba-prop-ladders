@@ -47,6 +47,7 @@ from nba_ladders.sources.odds_api import load_cached
 SEASON = "22026"
 ROT_MPG = 16.0  # teammates whose absence changes a lineup (was 20: missed Yves Missi 19.5, Isaiah Stewart 18.3 as starters/backup bigs)
 LINEUP_MPG = 12.0  # wider net for "was the rest of the lineup the same?" (Horford 18.7, B. Williams 17.4: Will Richard 2 Nov)
+AHEAD_W, AHEAD_MPG = 0.2, 3.0  # a matching game with a same-position teammate (3+ mpg more) out then, back tonight
 EXTRA_OUT_W = 0.5  # a matching game counts this much less per extra teammate missing then who plays tonight
 KEY_MPG = 24.0  # a "key" absence for role spots
 CAND_MPG = 15.0  # players considered (recent minutes)
@@ -388,7 +389,13 @@ def _lineup_weights(sample: pl.DataFrame, pid: int, tonight_in: set | None, id_n
     # (a "big" here includes forwards who rebound like centres: Diabate is listed F, 11.4 reb per 36)
     big = lambda m: id_name.get(("grp", m), "W") == "B" or id_name.get(("r36", m), 0.0) >= BIG_R36
     ahead = lambda m: me == "B" and big(m) and id_name.get(("mpg", m), 0.0) > my_mpg
+    # the same for any position (15 Nov: Grayson Allen's two 6-assist games had Brandon Miller, a 31-mpg wing ahead of
+    # him, out too; with Miller in he was 0/10 on 6+ ast): such a game counts AHEAD_W, not the usual EXTRA_OUT_W
+    perim = lambda g: g in ("G", "W")
+    same = lambda m: id_name.get(("grp", m), "W") == me or (perim(me) and perim(id_name.get(("grp", m), "W")))
+    ahead_any = lambda m: same(m) and id_name.get(("mpg", m), 0.0) >= my_mpg + AHEAD_MPG
     lw = [0.0 if any(ahead(m) for m in e) else
+          AHEAD_W if any(ahead_any(m) for m in e) else
           max(LW_FLOOR, float(np.prod([EXTRA_OUT_BY_POS.get(frozenset(me + id_name.get(("grp", m), "W")), EXTRA_OUT_W) for m in e])))
           for e in extra]
     return sample.with_columns(pl.Series("lw", lw, dtype=pl.Float64),
