@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>14 Nov Assessment</title>
+<style>
+:root{--bg:#f4f5f2;--card:#fff;--ink:#1b1e23;--muted:#646b76;--line:#e1e4e8;--soft:#f6f7f9;
+--good:#18794e;--good-bg:#dff3e8;--blue:#2457c5;--blue-bg:#e3ebfb;--warn:#a05a00;--warn-bg:#fcefd9;--bad:#b42318;--bad-bg:#fbe7e1}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121418;--card:#1c1f25;--ink:#e8eaed;--muted:#9aa2ad;--line:#2d323a;--soft:#232730;
+--good:#5fd39a;--good-bg:#17322a;--blue:#8fb0ff;--blue-bg:#1d2a45;--warn:#f3b860;--warn-bg:#3a2c16;--bad:#ff8a80;--bad-bg:#3c211b}}
+:root[data-theme=dark]{--bg:#121418;--card:#1c1f25;--ink:#e8eaed;--muted:#9aa2ad;--line:#2d323a;--soft:#232730;--good:#5fd39a;--good-bg:#17322a;
+--blue:#8fb0ff;--blue-bg:#1d2a45;--warn:#f3b860;--warn-bg:#3a2c16;--bad:#ff8a80;--bad-bg:#3c211b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:26px 16px 64px}
+h1{font-size:26px;margin:0}h2{font-size:19px;margin:30px 0 10px}.sub{color:var(--muted);margin:4px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.kpi .v{font-size:24px;font-weight:800}.kpi .l{font-size:12.5px;color:var(--muted)}
+.v.good{color:var(--good)}.v.bad{color:var(--bad)}
+.tip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0;display:grid;grid-template-columns:64px minmax(0,1fr) 150px;gap:14px;align-items:start}
+.res{display:grid;place-items:center;height:52px;border-radius:10px;font-weight:800;font-size:15px}
+.res.W{background:var(--good-bg);color:var(--good)}.res.L{background:var(--bad-bg);color:var(--bad)}.res.V{background:var(--soft);color:var(--muted)}
+.bet{font-weight:700;font-size:16px}.bet small{font-weight:500;color:var(--muted)}
+.line{font-size:13.5px;color:var(--muted);margin-top:3px}.why{font-size:13.5px;margin-top:6px}
+.side{text-align:right;font-size:13px;color:var(--muted)}.side b{display:block;font-size:17px;color:var(--ink)}
+.chip{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;background:var(--soft);color:var(--muted);margin:4px 4px 0 0}
+.chip.good{background:var(--good-bg);color:var(--good)}.chip.bad{background:var(--bad-bg);color:var(--bad)}.chip.blue{background:var(--blue-bg);color:var(--blue)}.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+ul{margin:6px 0 0;padding-left:20px}li{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left}th{font-size:12px;color:var(--muted)}
+.foot{color:var(--muted);font-size:12.5px;margin-top:36px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}.tip{grid-template-columns:52px minmax(0,1fr)}.side{grid-column:1/-1;text-align:left}}
+</style>
+</head>
+<body><main>
+<h1>14 Nov (US) · every bet we discussed</h1>
+<p class="sub">5 games · official game log · late news: Mobley out, Allen, Watson, Mitchell, Harden sat (CLE); Larsson out (MIA) · MIA 137–117 DET · CLE 127–117 DAL · CHI 117–106 MIN · MEM 129–110 BKN · DEN 116–108 NOP</p>
+<div class="kpis">
+  <div class="kpi"><div class="v good">+1.05u</div><div class="l">Card: 1/1. Klay Thompson 20+ pts $5.20 (26 pts in 20 min), 0.25u Kelly stake</div></div>
+  <div class="kpi"><div class="v">void</div><div class="l">IF bets: Watson and Claxton didn't play</div></div>
+  <div class="kpi"><div class="v bad">−1.0u</div><div class="l">Next best (no-angle fallback): 0/4 at 0.25u (honest expected 1.1)</div></div>
+  <div class="kpi"><div class="v good">+30.1u</div><div class="l">Live record: 22/62 at 1u (honest expected 17.7)</div></div>
+</div>
+
+<h2>Your bets and questions</h2><div class="panel"><table>
+<tr><th>Bet / question</th><th>Price</th><th>Result</th><th></th></tr>
+<tr><td>Dosunmu: "1 potential assist, 2 reb chances last game, are you sure?"</td><td>6+ ast $3.35 (lean, then dropped)</td><td>24 pts, 4 reb, <b>0 ast</b>, 33 min</td><td><span class="chip good">you were right</span> The model was missing the 12 Nov tracking. With it, 6+ ast fell to 20% vs the market's 32% and came off the card</td></tr>
+<tr><td>Gafford: "Cleveland spot is incredible for centres"</td><td>8+ reb SB $3.45 · next best 0.25u</td><td>10 pts, <b>3 reb, 17 min</b></td><td><span class="chip bad">L</span> Mobley out and Allen sat, so the spot was as good as it gets. But he played 17 min (projected 21) and Morez Johnson 15. Minutes were the risk we named</td></tr>
+<tr><td>"You can't play Naji on CLE"</td><td>15+ pts $4.20 · next best</td><td>12 pts, 3 reb, 30 min</td><td><span class="chip good">you were right</span> He came onto the 4:45pm next best at +9% after CLE's news, and lost. CLE vs wings: pts −6%</td></tr>
+<tr><td>Robinson / Dëmin: why rebounds not points?</td><td>4+ reb $3.78 / $3.27</td><td>Robinson 1 reb · Dëmin 1 reb</td><td><span class="chip">dropped</span> Robinson removed by the new "rare this season" rule (1/11); Dëmin dropped from the final next best. Both would have lost. The rebound projections were also 18% high (fixed, below)</td></tr>
+<tr><td>Jenkins threes: no bet below $3.50 for 3+</td><td>3+ SB $3.15</td><td>10 pts, <b>1/5 threes</b>, 35 min</td><td><span class="chip">passed on price</span></td></tr>
+<tr><td>Day'Ron Sharpe assists: "a fade, the overs are overpriced"</td><td>4+ $1.60 · 5+ $2.25</td><td>16 pts, 11 reb, <b>5 ast</b>, 28 min</td><td><span class="chip warn">wrong way</span> The overs hit. One game; his conversion was 92% of potentials over his last five and the model expected that to cool</td></tr>
+<tr><td>Ausar Thompson 6r/6a (dropped after the OT fix)</td><td>est $4.67</td><td>8 reb, 5 ast, 18 min</td><td><span class="chip">dropped</span> 1 assist short</td></tr>
+</table></div>
+
+<h2>The card (4:45pm ET report)</h2><div class="panel"><table>
+<tr><th>Bet</th><th>Price</th><th>Result</th><th></th></tr>
+<tr><td>Klay Thompson 20+ pts (Larsson out, first game without him)</td><td>SB $5.20 · B · 0.25u</td><td><b>26 pts</b>, 6/11 threes, 20 min</td><td><span class="chip good">W</span> +1.05u. Only 20 min (MIA won by 20), but the threes came</td></tr>
+<tr><td>Peyton Watson 4+ ast, if Jarrett Allen sits</td><td>SB $4.65 · IF · 1u</td><td>did not play</td><td><span class="chip">void</span> Allen sat, but Watson (Q, hamstring) was out too. That's why it said to wait for both</td></tr>
+<tr><td>Nic Claxton 4+ ast, if Norman Powell sits</td><td>SB $4.60 · IF · 0.3u</td><td>did not play; Powell played</td><td><span class="chip">void</span></td></tr>
+</table></div>
+
+<h2>Next best and friend's tips</h2><div class="panel"><table>
+<tr><th>Bet</th><th>Price</th><th>Result</th><th></th></tr>
+<tr><td>Gafford 8+ reb</td><td>$3.45</td><td>3 reb, 17 min</td><td><span class="chip bad">L</span></td></tr>
+<tr><td>Naji Marshall 15+ pts</td><td>$4.20</td><td>12 pts</td><td><span class="chip bad">L</span></td></tr>
+<tr><td>Jonathan Kuminga 8+ reb</td><td>$4.00</td><td>3 reb, 35 min</td><td><span class="chip bad">L</span></td></tr>
+<tr><td>Bobby Portis Jr. 6+ reb</td><td>$2.61</td><td>4 reb, 18 min</td><td><span class="chip bad">L</span></td></tr>
+<tr><td>Friend: Braun 4+ ast / Fears 8+ ast</td><td>$3.20 / $3.60</td><td>1 ast / 7 ast</td><td><span class="chip bad">0/2</span> Ausar 7+ ast (watch) 5; ideas Jenkins 4+ 3pm, Wolf 8+ reb lost</td></tr>
+</table></div>
+
+<h2>What it says</h2>
+<div class="panel"><ul>
+<li><b>The fresh-absence card bet won; the no-angle filler went 0/4.</b> That matches the review: the edge is the lineup change (Klay without Larsson), and no-angle plays lose in the backtest. Tonight was the first night next best had to fall back to them.</li>
+<li><b>Rebound overs keep failing, and part of the reason was a bug.</b> The NBA counts rebound chances differently each season (per 36: 11.1 / 9.4 / 12.2), so the model's rebound projections ran about 18% high this season. Fixed tonight (out of sample: 0.82 → 1.01). Three of the four next-best bets were rebound overs.</li>
+<li><b>Your three reads:</b> Dosunmu (stale tracking) and Naji (CLE vs wings) were right; Gafford's spot was right but the minutes weren't there. The opponent-bigs factor is real across 2023-26, but it moves rates, and a 17-minute night beats it.</li>
+<li><b>IF bets need the player himself to be confirmed.</b> Watson was Questionable; the slate said so, and it voided rather than lost.</li>
+<li><b>Live record: 22/62 against 17.7 expected, +30.1u at 1u.</b></li>
+</ul></div>
+
+<h2>Adjustments (all on 14 Nov)</h2>
+<div class="panel"><ul>
+<li><b>Method:</b> flat model weight 0.15; grade A = fresh absence for a role player; measured roles card only at 8%+; quarter-Kelly stakes; touches in projections only; friend's tips top 5; closing price / CLV in grading.</li>
+<li><b>Angle K, shot profile</b> (C&amp;S / corner threes, zones): in the threes and points projections, shown on the slate where relevant; profile spot graded C.</li>
+<li><b>Overtime</b> games scaled to regulation; <b>blowout</b> effect taken out of past games' minutes (MAE 4.70 → 4.66).</li>
+<li><b>Tracking:</b> 12 Nov filled, zero-rebound gaps filled, 2019-23 backfilled, a warning when recent tracking is missing; <b>rebound conversion normalised by season</b> (the 18% bug).</li>
+<li><b>Opponent's bigs out:</b> bigs' pts/reb ×1.02 (one) / ×1.09 (two). The opponent's last-5 trend tested and found to add nothing.</li>
+<li><b>Rare lines:</b> under 1 in 8 this season (8+ games) counts as rare, whatever last season says.</li>
+<li><b>Open:</b> the no-angle next-best fallback went 0/4 on its first night. It's what the backtest predicts, so it stays small (0.25u) and labelled. Consider showing it as "watch" only.</li>
+</ul></div>
+<p class="foot">Personal model, public data. Analysis, not financial advice · Gambling Help 1800 858 858 · BetStop betstop.gov.au</p>
+</main></body></html>

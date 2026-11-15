@@ -3,6 +3,14 @@
 Running log of what the live slates taught us and what changed. Newest first. Live record
 from 4 Nov 2026 (card + triggered "if they sit" bets, 1u flat).
 
+## 15 Nov (after 14 Nov): card 1/1 +1.05u (Klay 20+ pts, 0.25u Kelly); IF void x2; next best 0/4; live 22/62, +30.1u, honest expected 17.7
+- User reads: Dosunmu potentials (stale tracking, 0 ast) and Naji on CLE right; Gafford's CLE spot right on paper, 17 min.
+- Bug: rebound chances are counted differently by season (per 36 11.1 / 9.4 / 12.2), so rebound projections ran ~18% high
+  this season. Conversion is now season-normalised (out of sample 0.82 -> 1.01).
+- Same day: method review (flat 0.15, fresh tier, quarter-Kelly), angle K, OT and blowout minutes, tracking backfill and
+  warning, opponent's bigs out (x1.02 / x1.09), rare-this-season rule. Opponent last-5 trend tested null.
+- Open: no-angle next-best fallback 0/4 on night one (as the backtest predicts); keep at 0.25u and labelled, or make it watch-only.
+
 ## 14 Nov (after 13 Nov): card 3/5 +7.7u (exp 1.7); live 20/59, +23.5u, honest expected 17.1
 - User: Proctor 8p/3r/3a Betr $7.50 W (22/4/3, 27 min). I'd cautioned on his 1/8 record at 18-23 min, but the bet was the
   extra minutes, and the model's 32% was closer than my read.
