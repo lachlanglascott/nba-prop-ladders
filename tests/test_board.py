@@ -123,3 +123,23 @@ def test_build_board_puts_backup_big_first():
 def test_tag_needs_a_real_lift():
     x = {"price": 5.2, "p_out": 0.21, "p_in": 0.199, "ev_out": 0.09, "ev_now": 0.045}
     assert board.tag(x, 0.05) == "absence barely moves it"
+
+
+def test_freed_estimate_uses_measured_effects():
+    from nba_ladders.spots import freed_estimate
+
+    id_name = {("mpg", 1): 30.0, ("grp", 1): "G", ("mpg", 2): 18.0, ("grp", 2): "B"}
+    # no games for either: guard teammate's share is 25% of 30 = 7.5, capped at 6
+    assert freed_estimate({1, 2}, "G", id_name, {}) == 6.0
+    # Jerome measured flat over 6 games, Stewart measured -3 over 3: no guess, a small cut
+    got = freed_estimate({1, 2}, "G", id_name, {1: (-0.5, 6.0), 2: (-3.0, 3.0)})
+    assert got == pytest.approx(-0.5 * 6 / 9 - 3.0 * 3 / 6)
+
+
+def test_absence_effect_against_each_seasons_baseline():
+    from nba_ladders.spots import absence_effect
+
+    g = pl.DataFrame({"absent": [[7], [], [], [7]], "min_reg": [26.0, 30.0, 30.0, 26.0]})
+    last = pl.DataFrame({"absent": [[7], []], "min_reg": [20.0, 20.0]})  # rookie year: lower, but no effect
+    d, n = absence_effect(g, last, 7)
+    assert n == 2.5 and d == pytest.approx((-4.0 * 2 + 0.0 * 0.5) / 2.5)

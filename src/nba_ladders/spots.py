@@ -334,6 +334,12 @@ LAST_HALF = 8.0  # recency half-life (games) inside last season's matching games
 # three stats at every sample size vs half-life 3 x lineup weights; a shorter half-life (1.5) was worse. Dosunmu's
 # 4-5 rebound chances after 16/16 (Nov 2026) is noise until it persists. Minutes keep half-life 3 and lineup weights.
 RATE_HALF = 10.0
+# Rates from last season's matching games (16 Nov, Coward: 15 rookie-year games without Jerome at 5.7 reb vs 8.8 now).
+# Out of sample 2024-26 (2,474 new-role games with < 3 matching games this season, 3+ last): this season only is
+# better for rebound chances (Poisson dev -0.014, 90% CI -0.026 to -0.003), worse for points (+0.049, CI +0.026 to
+# +0.071), level for assists; scaling last season to this season's level lost on all three; sophomores (n 408) did
+# best with the mix on all three. So only rebound chances drop last season's matching games (the baseline prior keeps it).
+THIS_SEASON_ONLY = {"reb_chances"}
 
 
 def _season_weights(season_ids: np.ndarray, half: float = 3.0) -> np.ndarray:
@@ -400,6 +406,41 @@ def _lineup_weights(sample: pl.DataFrame, pid: int, tonight_in: set | None, id_n
           for e in extra]
     return sample.with_columns(pl.Series("lw", lw, dtype=pl.Float64),
                                pl.Series("also_out", [", ".join(id_name.get(m, str(m)) for m in e) for e in extra], dtype=pl.Utf8))
+
+
+MEAS_K, MEAS_MIN_N = 3.0, 2  # one absentee's measured minutes effect: shrunk by n/(n+3), used from 2 games
+
+
+def absence_effect(g: pl.DataFrame, g_last: pl.DataFrame | None, m: int) -> tuple[float, float]:
+    """His minutes with teammate m out minus with m in, each season against its own baseline (a rookie
+    year's lower minutes don't count as an effect), last season at half weight. Returns (delta, games)."""
+    ds, ns = [], []
+    for df, w in ((g, 1.0), (g_last, 0.5)):
+        if df is None or not df.height or "absent" not in df.columns:
+            continue
+        out = np.array([m in set(a) for a in df["absent"].to_list()])
+        if out.sum() and (~out).sum():
+            mins = df["min_reg"].to_numpy()
+            ds.append(float(mins[out].mean() - mins[~out].mean()))
+            ns.append(w * float(out.sum()))
+    if not ns:
+        return 0.0, 0.0
+    return float(np.average(ds, weights=ns)), float(sum(ns))
+
+
+def freed_estimate(key_new: set, mine: str, id_name: dict, meas: dict) -> float:
+    """Minutes he gains when no game has had all of key_new out. Each absentee with MEAS_MIN_N+ games adds his
+    own measured effect (shrunk); the rest add a share of their minutes, mostly to the same position. 16 Nov:
+    Coward got +6.0 from the guess for Jerome once Stewart was added, though Jerome-out games had his minutes
+    flat; the same guess put Jaquez and Murray 4-8 min high on 15 Nov."""
+    total = 0.0
+    for m in key_new:
+        d, n = meas.get(m, (0.0, 0.0))
+        if n >= MEAS_MIN_N:
+            total += d * n / (n + MEAS_K)
+        else:
+            total += id_name.get(("mpg", m), 30.0) * (0.25 if id_name.get(("grp", m), "W") == mine else 0.06)
+    return float(np.clip(total, -FREED_CAP, FREED_CAP))
 
 
 def analyse(pid: int, name: str, team: str, opp: str, g: pl.DataFrame, last: pl.DataFrame, tonight_out: set,
@@ -492,6 +533,8 @@ def analyse(pid: int, name: str, team: str, opp: str, g: pl.DataFrame, last: pl.
 
         def blend36(col, prior):
             d = sample.drop_nulls(col)
+            if col in THIS_SEASON_ONLY:
+                d = d.filter(pl.col("season_id") == SEASON)
             if not d.height:
                 return prior
             ww = _season_weights(d["season_id"].to_numpy(), RATE_HALF)  # no lineup discount for rates (rate_eval)
@@ -500,11 +543,12 @@ def analyse(pid: int, name: str, team: str, opp: str, g: pl.DataFrame, last: pl.
             v = float(np.sum(d[col].to_numpy() / of * ww) / np.sum(d["minutes"].to_numpy() * ww) * 36)
             return v if prior is None else (v * ww.sum() + prior * k) / (ww.sum() + k)
         pot36, rc36, pts36 = blend36("potential_ast", p_pot), blend36("reb_chances", p_rc), blend36("pts", p_pts)
-    elif key_new:  # no game yet without them: a share of the freed minutes, mostly to the same position
-        mine = id_name.get(("grp", pid), "W")
-        freed = sum(id_name.get(("mpg", m), 30.0) * (0.25 if id_name.get(("grp", m), "W") == mine else 0.06) for m in key_new)
-        proj_min = min(base_min + min(freed, FREED_CAP), 40.0)
-        why = "no game yet with this lineup (estimated)"
+    elif key_new:  # no game yet with ALL of them out: each one's own measured effect, else a share of his minutes
+        meas = {m: absence_effect(g, g_last, m) for m in key_new}
+        proj_min = min(base_min + freed_estimate(key_new, id_name.get(("grp", pid), "W"), id_name, meas), 40.0)
+        why = "no game yet with this lineup (estimated" + (
+            ": " + ", ".join(f"{id_name.get(m, m)} {d * n / (n + MEAS_K):+.1f} min from {n:g} games"
+                             for m, (d, n) in meas.items() if n >= MEAS_MIN_N) if any(n >= MEAS_MIN_N for _, n in meas.values()) else "") + ")"
     # ---- situations
     vol_up = max((pot36 or 0) / b_pot if b_pot else 1, (rc36 or 0) / b_rc if b_rc else 1)
     if key_new and (proj_min - base_min >= ROLE_MIN or (vol_up >= ROLE_VOL and n_comp >= ROLE_VOL_GAMES)):
