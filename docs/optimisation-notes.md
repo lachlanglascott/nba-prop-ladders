@@ -3,6 +3,18 @@
 Running log of what the live slates taught us and what changed. Newest first. Live record
 from 4 Nov 2026 (card + triggered "if they sit" bets, 1u flat).
 
+## 16 Nov (after 15 Nov): card 0/9 across both runs; user 2/2 (Risacher 10p/5r $9.50, Okongwu 15p/10r $6.50); live 22/65, +27.1u, honest expected 18.7
+- User beat the card with a pre-news absence (Kyrie, Aldama out on a B2B) and a backup big with the starter out
+  (Landale). They passed our tips after checking. Our card's EV was mostly one book's price vs the median (conf 0.15).
+- Kyrie's B2B rest rate was 33% but `rest.tonight` listed only 50%+. Calibration 2025-27: 25-35% honest
+  (0.29 -> 0.27, n=164), 35-50% over-predicts (0.41 -> 0.26). Now listed from 25%, calibrated below SIT_OUT.
+- New method (docs/plans/2026-11-16-thesis-first-slate-design.md): **Who might miss** board first (board.py: P(sits),
+  who gains, EV now blending sits/plays; backup bigs first; "bet now" needs a 10%+ lift, not price-led, no angle H gate),
+  then thesis tips (one primary reason enough), then engine leans.
+- Bug: a pull mid-game stored OKC@SAC's half-time box. Games with WL empty are now skipped.
+- Mara 10+ reb passed on angle H, 13 reb. One game vs a two-season −12 to −14%: rule stays.
+- Open: model p > market p gate for tips; combo default for minutes theses; per-category record; re-run all games after 5 PM.
+
 ## 15 Nov (after 14 Nov): card 1/1 +1.05u (Klay 20+ pts, 0.25u Kelly); IF void x2; next best 0/4; live 22/62, +30.1u, honest expected 17.7
 - User reads: Dosunmu potentials (stale tracking, 0 ast) and Naji on CLE right; Gafford's CLE spot right on paper, 17 min.
 - Bug: rebound chances are counted differently by season (per 36 11.1 / 9.4 / 12.2), so rebound projections ran ~18% high

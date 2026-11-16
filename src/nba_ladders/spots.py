@@ -1417,6 +1417,10 @@ def render(res: dict, cond: list[dict]) -> str:
               "move toward the model only by the confidence shown, so a +15% here means more than +80% did before. "
               "SGM prices are builder estimates (0.9× the legs on that book): take only at the 'take at' price or better.")]
     card = card_bets(res, cond=cond)
+    if res.get("board") is not None:  # who might miss goes first (thesis-first design, 16 Nov)
+        from nba_ladders.board import render_md as board_md
+
+        L += board_md(res["board"], MIN_EV)
     L += ["", "## The card", "", "| Grade | Stake | Player | Bet | Projection | SGM version | Why |", "|---|---|---|---|---|---|---|"]
     for a, b in card:
         sg = next((x for x in a["bets"] if x["kind"] == "SGM" and x is not b), None)
@@ -1660,6 +1664,9 @@ def main() -> None:
     except Exception as e:  # noqa: BLE001  their model is separate code: never let it break the slate
         print(f"friend tips skipped: {e!r}")
     cond = [] if args.no_conditional else conditional(args.date, res)
+    from nba_ladders.board import build_board
+
+    res["board"] = build_board(res, cond, _frames(args.date)[0], SEASON, OUT_P, dict(player_groups().iter_rows()))
     md = render(res, cond)
     out = config.ROOT / "docs" / "slates" / f"{args.date.isoformat()}-spots.md"
     out.write_text(md)

@@ -37,6 +37,13 @@ def test_parse_league_gamelog():
     assert row["minutes"] == 30
 
 
+def test_parse_league_gamelog_drops_games_in_progress():
+    live = _row(8, "B", "g2", "2025-10-21", 12)
+    live[HEADERS.index("WL")] = None  # stats.nba.com leaves WL empty until the game is final
+    df = parse_league_gamelog(_payload([_row(7, "A", "g1", "2025-10-21", 30), live]))
+    assert df["game_id"].to_list() == ["g1"]
+
+
 class FakeFetch:
     def __init__(self):
         self.calls = 0

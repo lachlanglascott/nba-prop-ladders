@@ -279,10 +279,10 @@ def gather(day: date) -> tuple[dict, pl.DataFrame, dict]:
 def add_b2b_rest(report: pl.DataFrame, pg: pl.DataFrame, day: date) -> pl.DataFrame:
     """Second night of a back-to-back: players who usually rest it and aren't on the report
     become report rows (Out if they almost always sit, Questionable if it's a real risk)."""
-    from nba_ladders.rest import SIT_OUT, tonight
+    from nba_ladders.rest import SIT_BOARD, SIT_OUT, calibrated, tonight
 
     teams = report["team"].drop_nulls().unique().to_list()
-    r = tonight(pg, day, teams)
+    r = tonight(pg, day, teams, min_p=SIT_BOARD)
     if r.is_empty():
         return report
     listed = set(report["player_key"].drop_nulls())
@@ -293,10 +293,12 @@ def add_b2b_rest(report: pl.DataFrame, pg: pl.DataFrame, day: date) -> pl.DataFr
         key = player_key(x["player_name"])
         if key in listed or x["team"] not in games:
             continue
+        out = x["p_sit_b2b"] >= SIT_OUT
+        p = x["p_sit_b2b"] if out else calibrated(x["p_sit_b2b"])  # 0.35-0.5 raw over-predicts: use what came out
         rows.append({"team": x["team"], "matchup": games[x["team"]], "player": x["player_name"], "player_key": key,
-                     "status": "Out" if x["p_sit_b2b"] >= SIT_OUT else "Questionable", "p_sit": x["p_sit_b2b"],
+                     "status": "Out" if out else "Questionable", "p_sit": p,
                      "reason": f"B2B rest (not on report): sat {x['b2b_sat']} of {x['b2b_games']} second nights, "
-                               f"P(sits) {x['p_sit_b2b']:.0%}"})
+                               f"P(sits) {p:.0%}"})
     if not rows:
         return report
     add = pl.DataFrame(rows).join(meta, on="team", how="left")

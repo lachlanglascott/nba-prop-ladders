@@ -32,6 +32,9 @@ COLUMNS = {
 def parse_league_gamelog(payload: dict) -> pl.DataFrame:
     result = payload["resultSets"][0]
     df = pl.DataFrame(result["rowSet"], schema=result["headers"], orient="row")
+    if "WL" in df.columns:  # WL is empty until the game is final: a pull during a game would store a half-time box
+        live = df.filter(pl.col("WL").is_null())["GAME_ID"].unique().implode()
+        df = df.filter(~pl.col("GAME_ID").is_in(live))
     return (
         df.select(list(COLUMNS))
         .rename(COLUMNS)

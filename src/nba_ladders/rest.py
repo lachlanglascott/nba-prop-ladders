@@ -12,6 +12,7 @@ rester. Game logs only list players who appeared, so "missed" = not in the log.
 import argparse
 from datetime import date, timedelta
 
+import numpy as np
 import polars as pl
 
 from nba_ladders import config
@@ -21,6 +22,16 @@ SEASON_WEIGHTS = {0: 1.0, 1: 0.7, 2: 0.4}  # this season, last, the one before
 K_B2B = 2.0  # pseudo back-to-backs at his usual miss rate + the league rest excess
 MIN_MPG = 24.0  # only starters/rotation players get a rest rate
 SIT_OUT, SIT_WATCH = 0.70, 0.50  # tonight: treat as out / flag as a watch (0.3-0.5 over-predicted)
+SIT_BOARD = 0.25  # the who-might-miss board lists from here (Kyrie 15 Nov: 33% raw, sat; the 0.50 cut hid him)
+# Calibration, B2B second legs 2025-27 as-at each date (n 2,362): predicted band mean -> share who sat.
+# 0.25-0.35 is honest (0.29 -> 0.27, n=164); 0.35-0.5 over-predicts (0.41 -> 0.26, n=69); 0.5-0.7 0.59 -> 0.49 (n=39).
+CAL_PRED = np.array([0.06, 0.19, 0.29, 0.41, 0.59, 0.79])
+CAL_SAT = np.array([0.11, 0.24, 0.27, 0.27, 0.49, 0.84])
+
+
+def calibrated(p: float) -> float:
+    """P(sits a B2B second leg) as it actually came out, for the Questionable range (below SIT_OUT)."""
+    return float(np.interp(p, CAL_PRED, CAL_SAT))
 
 
 def player_legs(pg: pl.DataFrame) -> pl.DataFrame:
@@ -65,9 +76,10 @@ def rest_rates(pg: pl.DataFrame, as_of: date, season_id: str) -> pl.DataFrame:
             .sort("p_sit_b2b", descending=True))
 
 
-def tonight(pg: pl.DataFrame, day: date, teams: list[str], season_id: str = "22026") -> pl.DataFrame:
+def tonight(pg: pl.DataFrame, day: date, teams: list[str], season_id: str = "22026",
+            min_p: float = SIT_WATCH) -> pl.DataFrame:
     """Players on teams playing the second night of a B2B on `day` who played yesterday,
-    with their rest probability."""
+    with their rest probability (raw, at least min_p)."""
     y = day - timedelta(days=1)
     yday = pg.filter(pl.col("game_date") == y, pl.col("team").is_in(teams), pl.col("minutes") > 0)
     if yday.is_empty():
@@ -75,7 +87,7 @@ def tonight(pg: pl.DataFrame, day: date, teams: list[str], season_id: str = "220
     rates = rest_rates(pg, day, season_id)
     return (yday.select("player_id", "player_name", "team", pl.col("minutes").alias("min_yday"))
             .join(rates.drop("player_name"), on="player_id")
-            .filter(pl.col("p_sit_b2b") >= SIT_WATCH).sort("p_sit_b2b", descending=True))
+            .filter(pl.col("p_sit_b2b") >= min_p).sort("p_sit_b2b", descending=True))
 
 
 def main() -> None:

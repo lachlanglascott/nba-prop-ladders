@@ -268,6 +268,11 @@ def render_html(res: dict, cond: list[dict]) -> str:
     from nba_ladders.spots import card_bets
 
     card = card_bets(res, cond=cond)
+    if res.get("board") is not None:  # who might miss goes first (thesis-first design, 16 Nov)
+        from nba_ladders.board import render_html as board_html
+        from nba_ladders.spots import MIN_EV
+
+        H += board_html(res["board"], MIN_EV)
     H.append('<h2>The card: 5 tips</h2>')
     firm = sum(not b.get("if_sits") and not b.get("lean") for _, b in card)
     if firm < 3:
