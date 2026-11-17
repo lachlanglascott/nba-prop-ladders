@@ -144,7 +144,8 @@ def build_board(base: dict, cond: list[dict], pg: pl.DataFrame, season: str, out
     rows = []
     tonight_out = frozenset(p for p, v in base["status"].items() if v[1] >= 0.5)
     for ab in likely_absences(base["status"], base["team_now"], base["mpg"], base["teams"], base["pid_name"]):
-        ab["gains"] = beneficiaries(pg, ab["pid"], ab["team"], base["team_now"], seasons)
+        ab["gains"] = [g for g in beneficiaries(pg, ab["pid"], ab["team"], base["team_now"], seasons)
+                       if g["player_id"] not in tonight_out]  # out tonight himself (17 Nov: Krejci for Avdija)
         for g in ab["gains"]:
             g["backup_big"] = grp.get(ab["pid"]) == "B" and grp.get(g["player_id"]) == "B"
             g.update(role_read(pg, ab["pid"], g["player_id"], ab["team"], season, base["mpg"],
