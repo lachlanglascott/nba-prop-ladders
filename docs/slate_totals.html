@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All-Overs Nights</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a single report column; the answer first, then one chart, then the evidence tables. */
+:root{
+  --bg:#f3f4f6; --card:#ffffff; --ink:#151a22; --muted:#5d6573; --line:#dde1e7; --soft:#eceef2;
+  --accent:#d4561c; --accent-soft:#fbe4d8; --expect:#2f5fb3; --good:#1c7a4c; --bad:#b4321f;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:Inter,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11151b; --card:#191e26; --ink:#e7eaef; --muted:#9aa3b1; --line:#2b323d; --soft:#222833;
+  --accent:#f07a42; --accent-soft:#3a2418; --expect:#86a8f0; --good:#5fcf98; --bad:#ff8a77; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11151b; --card:#191e26; --ink:#e7eaef; --muted:#9aa3b1; --line:#2b323d; --soft:#222833;
+  --accent:#f07a42; --accent-soft:#3a2418; --expect:#86a8f0; --good:#5fcf98; --bad:#ff8a77; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:860px;margin:0 auto;padding-block:36px 64px;display:flex;flex-direction:column;gap:34px}
+h1,h2{font-family:var(--display);font-weight:700;letter-spacing:.01em;text-wrap:balance;margin:0;line-height:1.05}
+h1{font-size:clamp(34px,6vw,52px)}
+h2{font-size:26px}
+.eyebrow{font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.lede{font-size:18px;max-width:62ch;margin:0}
+p{margin:0;max-width:65ch}
+section{display:flex;flex-direction:column;gap:14px}
+.hero{display:flex;flex-direction:column;gap:14px}
+.ticket{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ticket div{background:var(--card);padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ticket b{font:700 34px/1 var(--display);font-variant-numeric:tabular-nums}
+.ticket span{font-size:13px;color:var(--muted)}
+.ticket .neg{color:var(--bad)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font:600 11.5px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.neg{color:var(--bad)}.pos{color:var(--good)}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.verdict{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.verdict p{font-size:16px}
+ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:68ch}
+.foot{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+code{font-family:var(--mono);font-size:.9em}
+@media (max-width:560px){.ticket{grid-template-columns:1fr}}
+</style>
+
+<main>
+  <header class="hero">
+    <div class="eyebrow">NBA game totals · 2024-25 to 16 Nov 2026</div>
+    <h1>Do whole nights go over together?</h1>
+    <p class="lede">No. Games on the same night land over or under independently, like separate coin flips. A multi on every game's over (or under) is a stack of $1.90 coin flips, and the bookmaker's margin compounds with every leg.</p>
+    <div class="ticket">
+      <div><b>0.001</b><span>Correlation between same-night games (total minus line), 2,628 games</span></div>
+      <div><b>2 / 2.1</b><span>All-over nights with 5+ games, actual vs coin-flip expectation (277 nights)</span></div>
+      <div><b class="neg">−74%</b><span>Return per $1 on all-overs, 5+ game nights (all-unders −56%)</span></div>
+    </div>
+  </header>
+
+  <section>
+    <h2>The nightly split looks like coin flips</h2>
+    <p>Share of games that went over each night, on nights with 5+ games. The orange bars are what happened. The blue marks are what independent 50/50 games would produce for the same nights. If whole nights trended, the outer bars (0% and 100% over) would be taller than the marks.</p>
+    <div class="panel chart">
+      <svg id="hist" viewBox="0 0 760 300" role="img" aria-label="Histogram of nightly over share, actual versus coin-flip expectation"></svg>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Nights (actual)</span><span><i style="background:var(--expect)"></i>Expected if games were independent coin flips</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What the multi pays and what it's worth</h2>
+    <p>With independent games at 50%, each $1.90 leg returns 0.95 of the stake on average, so a multi is worth 0.95 to the power of the number of legs.</p>
+    <div class="panel scroll"><table>
+      <tr><th>Games</th><th class="n">Chance all go over</th><th class="n">Pays at $1.90 legs</th><th class="n">Expected return</th></tr>
+      <tr><td>5</td><td class="n">3.1% (1 in 32)</td><td class="n">$24.76</td><td class="n neg">−23%</td></tr>
+      <tr><td>7</td><td class="n">0.8% (1 in 128)</td><td class="n">$89.39</td><td class="n neg">−30%</td></tr>
+      <tr><td>9</td><td class="n">0.2% (1 in 512)</td><td class="n">$322.69</td><td class="n neg">−37%</td></tr>
+      <tr><td>11</td><td class="n">0.05% (1 in 2,048)</td><td class="n">$1,164.92</td><td class="n neg">−43%</td></tr>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Backtest: every night, median prices</h2>
+    <p>Pre-tip lines from seven books, the most common line per game, and actual final scores. Pushes void that leg. Returns are per $1 staked each night.</p>
+    <div class="panel scroll"><table>
+      <tr><th>Slate size</th><th class="n">Nights</th><th class="n">All over</th><th class="n">All under</th><th class="n">Expected each way</th></tr>
+      <tr><td>1–4 games</td><td class="n">53</td><td class="n">7</td><td class="n">11</td><td class="n">8.6</td></tr>
+      <tr><td>5–6 games</td><td class="n">65</td><td class="n">2</td><td class="n">3</td><td class="n">1.5</td></tr>
+      <tr><td>7–8 games</td><td class="n">85</td><td class="n">0</td><td class="n">0</td><td class="n">0.5</td></tr>
+      <tr><td>9+ games</td><td class="n">127</td><td class="n">0</td><td class="n">0</td><td class="n">0.1</td></tr>
+    </table></div>
+    <div class="panel scroll"><table>
+      <tr><th>Strategy</th><th class="n">Nights</th><th class="n">Hits</th><th class="n">ROI (median price)</th><th class="n">ROI (best price)</th></tr>
+      <tr><td>All overs, every night</td><td class="n">330</td><td class="n">9</td><td class="n neg">−67%</td><td class="n neg">−66%</td></tr>
+      <tr><td>All unders, every night</td><td class="n">330</td><td class="n">14</td><td class="n neg">−49%</td><td class="n neg">−46%</td></tr>
+      <tr><td>All overs, 5+ games</td><td class="n">277</td><td class="n">2</td><td class="n neg">−74%</td><td class="n neg">−72%</td></tr>
+      <tr><td>All unders, 5+ games</td><td class="n">277</td><td class="n">3</td><td class="n neg">−56%</td><td class="n neg">−53%</td></tr>
+    </table></div>
+    <p>A handful of hits decides these numbers, so the exact ROI is noisy. The hit counts match coin flips, and that is the reliable part.</p>
+  </section>
+
+  <section>
+    <h2>Special nights and timing</h2>
+    <p>Single-game over rate in each split. Coin flips over a few hundred games swing by ±3–5 points, so nothing here stands out.</p>
+    <div class="panel scroll"><table>
+      <tr><th>Split</th><th class="n">Nights</th><th class="n">Over rate</th><th>All-over nights</th></tr>
+      <tr><td>All games</td><td class="n">352</td><td class="n">50.9%</td><td>9</td></tr>
+      <tr><td>Season 2024-25 / 2025-26 / 2026-27</td><td class="n">153 / 152 / 25</td><td class="n">52.7 / 49.5 / 49.0%</td><td>4 / 5 / 0</td></tr>
+      <tr><td>Monday … Sunday (5+ games)</td><td class="n">31–50 each</td><td class="n">46.3–54.1%</td><td>1 Mon, 1 Sun</td></tr>
+      <tr><td>Month: January (lowest) / February (highest)</td><td class="n">55 / 36</td><td class="n">45.5 / 55.6%</td><td>0 / 1</td></tr>
+      <tr><td>Christmas Day</td><td class="n">2</td><td class="n">60% (6 of 10)</td><td>0</td></tr>
+      <tr><td>NBA Cup group nights (Tue/Fri in November, approximate)</td><td class="n">21</td><td class="n">55.4%</td><td>1</td></tr>
+      <tr><td>NBA Cup knockout nights</td><td class="n">4</td><td class="n">37.5%</td><td>1 (a 2-game night)</td></tr>
+      <tr><td>Day after a big under night (8+ below lines on average)</td><td class="n">32</td><td class="n">44.6%</td><td>–</td></tr>
+      <tr><td>Day after a big over night (8+ above)</td><td class="n">46</td><td class="n">50.0%</td><td>–</td></tr>
+      <tr><td>Two fast-paced teams (season to date, +1.5 possessions)</td><td class="n">74 games</td><td class="n">48.6%</td><td>–</td></tr>
+      <tr><td>Two slow-paced teams</td><td class="n">100 games</td><td class="n">47.0%</td><td>–</td></tr>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Referees</h2>
+    <p>Not tested yet. The officials for each game come from the NBA's box score summaries, which still need to be pulled. Each crew works one game, so a crew can't make the whole night go over. A crew that calls a lot of fouls could still nudge a single game's total, and that is worth testing as a single bet.</p>
+  </section>
+
+  <div class="verdict">
+    <h2>Verdict</h2>
+    <p>Skip the whole-slate multi. Over three seasons, all-over and all-under nights happened exactly as often as coin flips predict, and at $1.90 a leg an 8–9 game multi loses about 35 cents per dollar in expectation.</p>
+    <p>If there is an edge in totals, it will be game by game (referee crews, early-season lines lagging the scoring). Bet those as singles or 2–3 leg multis.</p>
+  </div>
+
+  <p class="foot">Data: The Odds API historical pre-tip totals (5–6pm ET snapshot; 10–11am ET on matinee days), FanDuel, DraftKings, BetMGM, Caesars, BetRivers, Sportsbet and TAB; final scores from NBA box scores. 2,628 games over 352 nights, 2024-25 season to 16 Nov 2026. Analysis, not financial advice · Gambling Help 1800 858 858.</p>
+</main>
+
+<script>
+(function(){
+  var actual=[3,7,17,28,63,48,47,35,23,4,2];
+  var expect=[2.1,4.8,19.5,30.3,56.7,50.0,56.7,30.3,19.5,4.8,2.1];
+  var svg=document.getElementById('hist'), NS='http://www.w3.org/2000/svg';
+  var W=760,H=300,L=44,R=12,T=14,B=44, max=70;
+  var pw=(W-L-R)/actual.length, y=function(v){return T+(H-T-B)*(1-v/max)};
+  function el(n,a,txt){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e}
+  [0,10,20,30,40,50,60,70].forEach(function(v){
+    el('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)','stroke-width':1});
+    el('text',{x:L-8,y:y(v)+4,'text-anchor':'end','font-size':11,fill:'var(--muted)','font-family':'JetBrains Mono, monospace'},v);
+  });
+  actual.forEach(function(v,i){
+    var x=L+i*pw;
+    el('rect',{x:x+pw*0.18,y:y(v),width:pw*0.64,height:y(0)-y(v),rx:2,fill:'var(--accent)'});
+    el('line',{x1:x+pw*0.1,x2:x+pw*0.9,y1:y(expect[i]),y2:y(expect[i]),stroke:'var(--expect)','stroke-width':3,'stroke-linecap':'round'});
+    el('text',{x:x+pw/2,y:H-B+18,'text-anchor':'middle','font-size':11.5,fill:'var(--muted)','font-family':'JetBrains Mono, monospace'},(i*10)+'%');
+  });
+  el('text',{x:L+(W-L-R)/2,y:H-6,'text-anchor':'middle','font-size':12,fill:'var(--muted)'},'Share of the night’s games that went over');
+  el('text',{x:12,y:T+(H-T-B)/2,'text-anchor':'middle','font-size':12,fill:'var(--muted)',transform:'rotate(-90 12 '+(T+(H-T-B)/2)+')'},'Nights');
+})();
+</script>
+
+</html>
