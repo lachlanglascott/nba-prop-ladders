@@ -18,7 +18,7 @@ import math
 import os
 import time
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import polars as pl
@@ -298,6 +298,60 @@ def load_cached(kind: str = "live") -> pl.DataFrame:
     return pl.concat(frames) if frames else parse_event_odds({"bookmakers": [], "id": ""}, "")
 
 
+TOTALS_BOOKS = ["fanduel", "draftkings", "betmgm", "williamhill_us", "betrivers", "sportsbet", "tab"]
+
+
+def historical_totals(date_iso: str, budget: Budget, session=requests) -> dict:
+    """Game totals (over/under) for every NBA game not yet started at `date_iso` (10 credits).
+
+    Cached under historical_totals/; a cached snapshot is read back instead of re-bought."""
+    name = date_iso.replace(":", "")
+    path = RAW_DIR / "historical_totals" / f"{name}.json"
+    if path.exists():
+        return json.loads(path.read_text())
+    out = _get(f"/historical/sports/{SPORT}/odds",
+               {"date": date_iso, "bookmakers": ",".join(TOTALS_BOOKS), "markets": "totals",
+                "oddsFormat": "decimal"}, budget, 10, f"historical totals {date_iso}", session)
+    _save("historical_totals", name, out)
+    return out
+
+
+def parse_totals(payload: dict) -> pl.DataFrame:
+    """One row per event x book x side: line and decimal price."""
+    rows = []
+    for ev in payload.get("data", []):
+        for bk in ev.get("bookmakers", []):
+            for m in bk.get("markets", []):
+                if m.get("key") != "totals":
+                    continue
+                for o in m.get("outcomes", []):
+                    rows.append({"snapshot": payload.get("timestamp"), "event_id": ev["id"],
+                                 "commence_time": ev["commence_time"], "home_team": ev["home_team"],
+                                 "away_team": ev["away_team"], "bookmaker": bk["key"], "side": o["name"],
+                                 "line": float(o["point"]), "price": float(o["price"])})
+    schema = {"snapshot": pl.String, "event_id": pl.String, "commence_time": pl.String, "home_team": pl.String,
+              "away_team": pl.String, "bookmaker": pl.String, "side": pl.String, "line": pl.Float64,
+              "price": pl.Float64}
+    return pl.DataFrame(rows, schema=schema)
+
+
+def totals_backfill(days: list, budget: Budget, games_per_day: dict) -> int:
+    """Pre-tip totals for each game day: 22:00Z (5-6pm ET); if that misses games (matinees),
+    also 15:00Z (10-11am ET). Resumable: cached days cost nothing."""
+    n = 0
+    for d in days:
+        snaps = [f"{d.isoformat()}T22:00:00Z"]
+        got = parse_totals(historical_totals(snaps[0], budget))
+        nxt = f"{(d + timedelta(days=1)).isoformat()}T12:00:00Z"  # US night games tip after 00:00Z
+        seen = got.filter(pl.col("commence_time") < nxt) if got.height else got
+        if (seen["event_id"].n_unique() if seen.height else 0) < games_per_day.get(d, 0):
+            historical_totals(f"{d.isoformat()}T15:00:00Z", budget)
+        n += 1
+        if n % 25 == 0:
+            print(f"  {n}/{len(days)} days, spent {budget.spent}, account {budget.remaining}", flush=True)
+    return n
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -325,6 +379,9 @@ def main() -> None:
     b.add_argument("--reserve", type=int, default=RESERVE, help="stop if the account would drop below this")
     b.add_argument("--prioritize-spots", action="store_true",
                    help="days with the most backup-big spots (starter out) first, instead of random")
+    t = sub.add_parser("totals-backfill", help="pre-tip game totals for whole seasons (resumable, 10/day)")
+    t.add_argument("--season-ids", nargs="+", default=["22024", "22025", "22026"])
+    t.add_argument("--max-credits", type=int, required=True)
     args = ap.parse_args()
 
     budget = Budget(max_credits=getattr(args, "max_credits", 5), reserve=getattr(args, "reserve", RESERVE))
@@ -371,6 +428,15 @@ def main() -> None:
             n = backfill(days, budget, args.markets.split(","), args.bookmakers.split(","),
                          shuffle=shuffle)
             print(f"backfill: {n} games saved this run")
+        elif args.cmd == "totals-backfill":
+            pg = pl.read_parquet(config.DATA_PROCESSED / "player_games.parquet")
+            gpd = (pg.filter(pl.col("season_id").is_in(args.season_ids)).group_by("game_date")
+                   .agg(pl.col("game_id").n_unique()))
+            gpd = dict(zip(gpd["game_date"], gpd["game_id"], strict=True))
+            from datetime import date as _date
+            days = sorted(d for d in gpd if d < _date.today())
+            n = totals_backfill(days, budget, gpd)
+            print(f"totals backfill: {n} days")
         elif args.cmd == "historical":
             markets = args.markets.split(",")
             evs = historical_events(args.date, budget).get("data", [])
