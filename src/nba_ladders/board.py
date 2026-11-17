@@ -73,6 +73,38 @@ def beneficiaries(pg: pl.DataFrame, pid: int, team: str, team_now: dict, seasons
             .sort("d_minutes", descending=True).head(n).to_dicts())
 
 
+ROLE_STEADY_MIN = 4.0  # a "role read": the mate gains at least this many minutes in EVERY game without him
+ROLE_STEADY_MEAN = 6.0  # ... and this many on average
+ROLE_CONFOUND_MPG = 20.0  # other absentees worth naming as a confound
+
+
+def role_read(pg: pl.DataFrame, pid: int, mate_id: int, team: str, season: str, mpg: dict,
+              tonight_out: frozenset = frozenset()) -> dict:
+    """This season, game by game: the mate's minutes when `pid` sat vs his normal, whether he gained in every
+    game (steady), and which other rotation players were also out in those games (the confound).
+    17 Nov: Poeltl 31/31/32/25 without Barnes (20 normally) with or without Quickley = a real read; Shead's
+    16-assist games were also Quickley-out games, so not a Barnes read."""
+    sub = pg.filter(pl.col("team") == team, pl.col("season_id") == season, pl.col("minutes") > 0)
+    games = sub.select("game_id", "game_date").unique().sort("game_date")
+    played = {p: set(sub.filter(pl.col("player_id") == p)["game_id"]) for p in sub["player_id"].unique()}
+    out_games = [g for g in games["game_id"] if g not in played.get(pid, set())]
+    mate = dict(sub.filter(pl.col("player_id") == mate_id).select("game_id", "minutes").iter_rows())
+    mins = [mate[g] for g in out_games if g in mate]
+    with_him = [m for g, m in mate.items() if g in played.get(pid, set())]
+    base = round(sum(with_him) / len(with_him)) if with_him else None
+    names = dict(sub.select("player_id", "player_name").unique().iter_rows())
+    conf = []
+    for p, m in mpg.items():
+        if p in (pid, mate_id) or p in tonight_out or m < ROLE_CONFOUND_MPG or p not in played:
+            continue
+        k = sum(1 for g in out_games if g in mate and g not in played[p])
+        if k:
+            conf.append(f"{names.get(p, p)} also out in {k} of {len(mins)}")
+    steady = (base is not None and len(mins) >= 2 and min(mins) - base >= ROLE_STEADY_MIN
+              and sum(mins) / len(mins) - base >= ROLE_STEADY_MEAN)
+    return {"mins": mins, "base": base, "steady": steady, "confound": "; ".join(conf)}
+
+
 def blend_ev(price: float, p_out: float, p_in: float, p_sit: float) -> float:
     return price * (p_sit * p_out + (1 - p_sit) * p_in) - 1
 
@@ -110,10 +142,13 @@ def build_board(base: dict, cond: list[dict], pg: pl.DataFrame, season: str, out
     seasons = [season, str(int(season) - 1)]
     grp = grp or {}
     rows = []
+    tonight_out = frozenset(p for p, v in base["status"].items() if v[1] >= 0.5)
     for ab in likely_absences(base["status"], base["team_now"], base["mpg"], base["teams"], base["pid_name"]):
         ab["gains"] = beneficiaries(pg, ab["pid"], ab["team"], base["team_now"], seasons)
         for g in ab["gains"]:
             g["backup_big"] = grp.get(ab["pid"]) == "B" and grp.get(g["player_id"]) == "B"
+            g.update(role_read(pg, ab["pid"], g["player_id"], ab["team"], season, base["mpg"],
+                               tonight_out - {ab["pid"]}))
         ab["backup_big"] = any(g["backup_big"] for g in ab["gains"])
         ab["bets"] = bets_now(ab, base, cond, out_p)
         rows.append(ab)
@@ -121,8 +156,14 @@ def build_board(base: dict, cond: list[dict], pg: pl.DataFrame, season: str, out
 
 
 def _gain_line(g: dict) -> str:
-    return (f"{g['player_name']}{' (backup big)' if g.get('backup_big') else ''} {g['d_minutes']:+.1f} min ({g['d_pts']:+.1f}p {g['d_reb']:+.1f}r {g['d_ast']:+.1f}a, "
+    line = (f"{g['player_name']}{' (backup big)' if g.get('backup_big') else ''} {g['d_minutes']:+.1f} min ({g['d_pts']:+.1f}p {g['d_reb']:+.1f}r {g['d_ast']:+.1f}a, "
             f"{g['n_out']} games)")
+    if g.get("mins"):
+        line += (f"{' · **role read**' if g.get('steady') else ''} · this season "
+                 f"{'/'.join(str(m) for m in g['mins'])} min vs {g['base']} normally")
+        if g.get("confound"):
+            line += f" ({g['confound']})"
+    return line
 
 
 def tag(x: dict, min_ev: float) -> str:
@@ -182,7 +223,7 @@ def render_html(board: list[dict], min_ev: float) -> list[str]:
                  f'<span class="chip {cls}">{ab["p"]:.0%} to sit · {SOURCE_LABEL[ab["source"]]}</span></h3>'
                  f'<p class="note">{esc(ab["reason"])}</p>')
         if ab["gains"]:
-            H.append('<p><b>Gains when he sits:</b> ' + "; ".join(esc(_gain_line(g)) for g in ab["gains"]) + "</p>")
+            H.append('<p><b>Gains when he sits:</b> ' + "; ".join(esc(_gain_line(g)).replace("**role read**", "<b>role read</b>") for g in ab["gains"]) + "</p>")
         if ab["bets"]:
             H.append("<ul>" + "".join(f"<li>{esc(_bet_line(x, min_ev)).replace('**', '')}</li>" for x in ab["bets"]) + "</ul>")
         else:

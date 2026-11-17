@@ -143,3 +143,36 @@ def test_absence_effect_against_each_seasons_baseline():
     last = pl.DataFrame({"absent": [[7], []], "min_reg": [20.0, 20.0]})  # rookie year: lower, but no effect
     d, n = absence_effect(g, last, 7)
     assert n == 2.5 and d == pytest.approx((-4.0 * 2 + 0.0 * 0.5) / 2.5)
+
+
+def test_role_read_flags_steady_gainer_and_confound():
+    """Star 1 sits games 3-5. Player 2 gains 10 min every time; player 4 only gains when 3 is also out."""
+    rows, d0 = [], date(2026, 11, 1)
+    for g in range(6):
+        star_out, mate3_out = g >= 3, g == 5
+        mins = {1: 34, 2: 30 if star_out else 20, 3: 25, 4: 36 if mate3_out else 20}
+        for pid, m in mins.items():
+            if (pid == 1 and star_out) or (pid == 3 and mate3_out):
+                continue
+            rows.append({"season_id": "22026", "player_id": pid, "player_name": f"P{pid}", "team": "DAL",
+                         "game_id": f"g{g}", "game_date": d0 + timedelta(days=g), "minutes": m})
+    pg = pl.DataFrame(rows)
+    r2 = board.role_read(pg, 1, 2, "DAL", "22026", mpg={1: 34, 2: 22, 3: 25, 4: 22})
+    assert r2["mins"] == [30, 30, 30] and r2["steady"] and r2["base"] == 20
+    r4 = board.role_read(pg, 1, 4, "DAL", "22026", mpg={1: 34, 2: 22, 3: 25, 4: 22})
+    assert not r4["steady"]
+    assert "P3" in r4["confound"]
+
+
+def test_role_read_ignores_confound_who_is_out_tonight():
+    rows, d0 = [], date(2026, 11, 1)
+    for g in range(4):
+        star_out = g >= 2
+        for pid, m in {1: 34, 2: 25 if star_out else 20, 3: 25}.items():
+            if (pid == 1 and star_out) or (pid == 3 and star_out):
+                continue
+            rows.append({"season_id": "22026", "player_id": pid, "player_name": f"P{pid}", "team": "DAL",
+                         "game_id": f"g{g}", "game_date": d0 + timedelta(days=g), "minutes": m})
+    pg = pl.DataFrame(rows)
+    r = board.role_read(pg, 1, 2, "DAL", "22026", mpg={1: 34, 2: 22, 3: 25}, tonight_out=frozenset({3}))
+    assert r["confound"] == "" and not r["steady"]  # +5 every game: under the +6 average
