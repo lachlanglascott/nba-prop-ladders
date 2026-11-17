@@ -251,7 +251,8 @@ def main() -> None:
         return
     if a.player:
         from nba_ladders.market import player_key
-        from nba_ladders.sources.nba_stats import get_player_index, parse_player_index
+        from nba_ladders.screens import parse_player_index
+        from nba_ladders.sources.nba_stats import get_player_index
 
         idx = parse_player_index(get_player_index("2026-27"))
         pid = next(p for p, n in idx.select("player_id", "player_name").iter_rows() if player_key(n) == player_key(a.player))
