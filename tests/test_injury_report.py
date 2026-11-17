@@ -38,3 +38,13 @@ def test_later_pages_without_header_ignore_title():
     rows = parse_words([w(289, 46, "Injury"), w(356, 46, "Report:"), w(438, 46, "10/24/26"),
                         w(426, 90, "White,Coby"), w(587, 90, "Out")])
     assert [r["player"] for r in rows] == ["White,Coby"]
+
+
+def test_player_key_strips_suffix_glued_to_surname():
+    # the report PDF drops the space: "MurphyIII,Trey", "PierreJr.,Jaron"
+    assert player_key("MurphyIII,Trey") == player_key("Trey Murphy III")
+    assert player_key("ButlerIII,Jimmy") == player_key("Jimmy Butler III")
+    assert player_key("PierreJr.,Jaron") == player_key("Jaron Pierre Jr.")
+    assert player_key("HolmesII,DaRon") == player_key("DaRon Holmes II")
+    assert player_key("PorterJr.,Michael") == player_key("Michael Porter Jr.")
+    assert player_key("Davis,Anthony") != player_key("Davi,Anthony")

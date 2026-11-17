@@ -3,6 +3,14 @@
 Running log of what the live slates taught us and what changed. Newest first. Live record
 from 4 Nov 2026 (card + triggered "if they sit" bets, 1u flat).
 
+## 17 Nov (after 16 Nov): card 1/2 +2.6u (Edey 10+ reb $4.60 W, Meleek Thomas 18+ pts L); IF 0/1 (VanVleet); live 23/68, +28.7u, honest expected 19.5
+- The 6pm re-run made the card: the early run had 0 spots, the fresh absences came with the 5pm report. Edey minutes exact (21), Thomas 30 vs 23.
+- Angle H passes 3/3 right (RW3, Clingan, Robinson). User asks Melton 4+ ast (sharp move already priced, 1 ast), Goodwin 3s (1/3), Edgecombe PRA (27, at books' line) all passed correctly or at the line.
+- **Bug (all season):** injury-report names with a glued suffix ("MurphyIII,Trey") never matched `player_key`, so 21 players' report status
+  was ignored (only the missed-last-game carry-forward caught Outs). Fixed with a test. Murphy (Out) showed as 30% on the board.
+- Questionables 1/4 sat at "55%"; IF bets 2 of 2 short on minutes in losses (Murray, VanVleet). No closing snapshot again.
+- Open: Cenac first-name mismatch; calibrate Questionable on 2026-27; closing snapshot as a scheduled step.
+
 ## 16 Nov (after 15 Nov): card 0/9 across both runs; user 2/2 (Risacher 10p/5r $9.50, Okongwu 15p/10r $6.50); live 22/65, +27.1u, honest expected 18.7
 - User beat the card with a pre-news absence (Kyrie, Aldama out on a B2B) and a backup big with the starter out
   (Landale). They passed our tips after checking. Our card's EV was mostly one book's price vs the median (conf 0.15).

@@ -88,7 +88,8 @@ def latest_report(now: datetime | None = None, lookback_hours: int = 12,
 def player_key(name: str) -> str:
     """Match key for 'Vučević, Nikola', 'Nikola Vucevic', 'Udeh,Jr.,Ernest', 'Ernest Udeh Jr.'."""
     parts = [p.strip() for p in name.split(",")]
-    if len(parts) > 1:  # report style "Last,[Suffix,]First"
+    if len(parts) > 1:  # report style "Last,[Suffix,]First"; the PDF may glue the suffix on: "MurphyIII,Trey"
+        parts[0] = re.sub(r"(?<=[a-z])(Jr\.?|Sr\.?|III|II|IV)$", "", parts[0])
         name = " ".join([parts[-1], *parts[:-1]])
     folded = unicodedata.normalize("NFKD", name)
     folded = "".join(c for c in folded if not unicodedata.combining(c)).lower()
