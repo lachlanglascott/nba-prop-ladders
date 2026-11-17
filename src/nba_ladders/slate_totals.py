@@ -2,6 +2,7 @@
 
     uv run python -m nba_ladders.slate_totals            # full report
     uv run python -m nba_ladders.slate_totals --min-games 5
+    uv run python -m nba_ladders.slate_totals --refs     # referees + exact NBA Cup tags
 
 Uses cached pre-tip totals (sources.odds_api.totals-backfill) and our box scores. For each game:
 the latest pre-tip snapshot, median line across books, and each side's best and median price.
@@ -195,7 +196,11 @@ def best_k_of_n(n_games: int, p: float = 0.5, rho: float = 0.0) -> float:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--min-games", type=int, default=5)
+    ap.add_argument("--refs", action="store_true", help="referee and exact NBA Cup tests (needs sources.game_summary)")
     a = ap.parse_args()
+    if a.refs:
+        refs_main()
+        return
     g = games()
     with pl.Config(tbl_rows=60, tbl_cols=30, tbl_width_chars=220, tbl_hide_column_data_types=True):
         print(f"{g.height} games matched over {g['game_date'].n_unique()} nights; pushes {(g['res'] == 'P').sum()}")
@@ -226,6 +231,93 @@ def main() -> None:
         print("theory, P(all over) at p=0.5:",
               {k: {r: round(best_k_of_n(k, 0.5, r), 5) for r in (0.0, c["rho_from_nightly_means"], 0.05)}
                for k in (5, 7, 9, 11)})
+
+
+
+# --- referees and exact Cup tags (BoxScoreSummaryV3) -------------------------------------------
+
+def with_summaries(g: pl.DataFrame) -> pl.DataFrame:
+    from nba_ladders.sources.game_summary import load as load_summaries
+
+    s = load_summaries().select("game_id", "game_label", "game_sublabel", "game_subtype", "is_neutral", "officials")
+    return g.join(s, on="game_id", how="left").with_columns(
+        cup=pl.col("game_subtype").str.starts_with("in-season").fill_null(False),
+        cup_ko=pl.col("game_subtype").eq("in-season-knockout").fill_null(False))
+
+
+def cup_table(g: pl.DataFrame) -> pl.DataFrame:
+    g = g.filter(pl.col("res") != "P").with_columns(
+        cup_night=pl.col("cup").any().over("game_date"),
+        kind=pl.when(pl.col("cup_ko")).then(pl.lit("Cup knockout game"))
+        .when(pl.col("cup")).then(pl.lit("Cup group game"))
+        .when(pl.col("game_label").fill_null("").str.contains("Global|Mexico|Paris|Berlin|London"))
+        .then(pl.lit("international game")).otherwise(pl.lit("other regular season")))
+    by_kind = g.group_by("kind").agg(pl.len().alias("games"), (pl.col("res") == "O").mean().round(3).alias("over_rate"),
+                                    pl.col("resid").mean().round(2).alias("mean_resid"))
+    nights_ = (g.group_by("game_date").agg(pl.col("cup_night").first(), (pl.col("res") == "O").sum().alias("o"),
+                                             pl.len().alias("k"))
+               .group_by("cup_night").agg(pl.len().alias("nights"), (pl.col("o").sum() / pl.col("k").sum()).round(3)
+                                          .alias("over_rate"), (pl.col("o") == pl.col("k")).sum().alias("all_over"),
+                                          (pl.col("o") == 0).sum().alias("all_under")))
+    return by_kind.sort("kind"), nights_
+
+
+def ref_long(g: pl.DataFrame) -> pl.DataFrame:
+    """One row per game x official, with that official's record BEFORE this game (season-agnostic)."""
+    league_fta = g["fta"].mean()
+    r = (g.filter(pl.col("officials").list.len() >= 3).select("game_id", "game_date", "resid", "fta", "res",
+                                                               pl.col("officials").alias("ref")).explode("ref")
+         .sort("game_date", "game_id"))
+    r = r.with_columns(
+        k=pl.int_range(pl.len()).over("ref"),
+        prior_resid=(pl.col("resid").cum_sum().over("ref") - pl.col("resid")),
+        prior_fta=(pl.col("fta").cum_sum().over("ref") - pl.col("fta")),
+        prior_over=((pl.col("res") == "O").cast(pl.Int32).cum_sum().over("ref") - (pl.col("res") == "O").cast(pl.Int32)))
+    return r.with_columns(prior_fta_dev=pl.col("prior_fta") - pl.col("k") * league_fta)
+
+
+def ref_predictive(g: pl.DataFrame, shrink: float = 40.0, min_prior: int = 20) -> dict:
+    """Crew score from prior games only (shrunk residual per ref, averaged over the crew) -> this game's result."""
+    r = ref_long(g)
+    r = r.with_columns(score=pl.col("prior_resid") / (pl.col("k") + shrink),
+                       fta_score=pl.col("prior_fta_dev") / (pl.col("k") + shrink), ok=pl.col("k") >= min_prior)
+    crew = r.group_by("game_id").agg(pl.col("score").mean(), pl.col("fta_score").mean(), pl.col("ok").all())
+    x = g.join(crew, on="game_id").filter(pl.col("ok"), pl.col("res") != "P")
+    out = {"games_scored": x.height}
+    for col in ("score", "fta_score"):
+        q = x.with_columns(qt=pl.col(col).qcut(5, labels=["Q1 low", "Q2", "Q3", "Q4", "Q5 high"]))
+        out[col] = (q.group_by("qt").agg(pl.len().alias("games"), (pl.col("res") == "O").mean().round(3).alias("over_rate"),
+                                          pl.col("resid").mean().round(2).alias("mean_resid"),
+                                          pl.col("fta").mean().round(1).alias("fta"))
+                    .sort("qt"))
+        out[f"corr_{col}"] = round(x.select(pl.corr(col, "resid")).item(), 4)
+    # does the FTA tendency persist? (crew prior FTA deviation vs this game's FTA)
+    out["corr_fta_score_vs_fta"] = round(x.select(pl.corr("fta_score", "fta")).item(), 4)
+    return out
+
+
+def ref_table(g: pl.DataFrame, min_games: int = 80) -> pl.DataFrame:
+    r = g.filter(pl.col("res") != "P").select("resid", "res", "fta", pl.col("officials").alias("ref")).explode("ref")
+    lg = g["fta"].mean()
+    return (r.group_by("ref").agg(pl.len().alias("games"), (pl.col("res") == "O").mean().round(3).alias("over_rate"),
+                                  pl.col("resid").mean().round(2).alias("mean_resid"),
+                                  (pl.col("fta").mean() - lg).round(1).alias("fta_vs_avg"))
+            .filter(pl.col("games") >= min_games).sort("mean_resid"))
+
+
+def refs_main() -> None:
+    g = with_summaries(games())
+    with pl.Config(tbl_rows=80, tbl_cols=20, tbl_width_chars=200, tbl_hide_column_data_types=True):
+        kinds, cn = cup_table(g)
+        print("Cup / international (exact tags):", kinds, cn)
+        print("refs with 80+ games (whole sample, in-sample):")
+        t = ref_table(g)
+        print(t.head(8), t.tail(8))
+        print("spread of ref over rates:", t["over_rate"].std(), "binomial sd at n~", t["games"].mean(),
+              (0.25 / t["games"].mean()) ** 0.5)
+        p = ref_predictive(g)
+        for k, v in p.items():
+            print(k, v)
 
 
 if __name__ == "__main__":

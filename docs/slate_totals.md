@@ -32,9 +32,17 @@ stack of near-coin-flips at $1.90, so the margin compounds: about −35% on an 8
 If a single-game edge exists (refs, a market lag in Oct–Nov), bet it as singles or a 2–3 leg multi,
 not the whole slate.
 
+## Referees and exact Cup tags (`slate_totals --refs`)
+
+Officials and Cup labels for 2,662 games from BoxScoreSummaryV3 (`sources.game_summary`).
+- Ref over rates (61 refs with 80+ games) span 37–61%, sd 5.1 pts against 4.7 from binomial noise alone: mostly noise.
+- Out of sample (each crew scored only on games it worked before, shrunk at 40 games, 1,855 games): crew lean vs
+  this game's total minus line, corr −0.016; quintile over rates 49–54%, not monotone.
+- A crew's free-throw tendency persists (corr 0.10 with this game's FTA; top fifth 47.7 FTA vs bottom 44.0), but
+  doesn't beat the line (corr 0.002; 52.3% vs 51.2% over). The market prices the whistle.
+- Exact Cup tags: group games 49.3% over (148), knockout 37.5% (8), nights with Cup games 48.7% (21 nights,
+  2 all-over, 2 all-under).
+
 ## Open
 
-- Referees: per-game officials via BoxScoreSummaryV3 (`uv run python -m nba_ladders.sources.game_summary`,
-  ~1 h, free). Refs vary game by game, so they can't create a night-wide trend, but a high-FTA crew may tilt
-  single totals. Also tags Cup games exactly (gameLabel / gameSubtype) to replace the Tue/Fri approximation.
 - 2024-25 ran 52.7% over: test whether early-season lines lag (Oct–Nov over rate by season).

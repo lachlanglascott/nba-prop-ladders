@@ -120,8 +120,9 @@ code{font-family:var(--mono);font-size:.9em}
       <tr><td>Monday … Sunday (5+ games)</td><td class="n">31–50 each</td><td class="n">46.3–54.1%</td><td>1 Mon, 1 Sun</td></tr>
       <tr><td>Month: January (lowest) / February (highest)</td><td class="n">55 / 36</td><td class="n">45.5 / 55.6%</td><td>0 / 1</td></tr>
       <tr><td>Christmas Day</td><td class="n">2</td><td class="n">60% (6 of 10)</td><td>0</td></tr>
-      <tr><td>NBA Cup group nights (Tue/Fri in November, approximate)</td><td class="n">21</td><td class="n">55.4%</td><td>1</td></tr>
-      <tr><td>NBA Cup knockout nights</td><td class="n">4</td><td class="n">37.5%</td><td>1 (a 2-game night)</td></tr>
+      <tr><td>NBA Cup group games (official tags)</td><td class="n">148 games</td><td class="n">49.3%</td><td>–</td></tr>
+      <tr><td>Nights with Cup games</td><td class="n">21</td><td class="n">48.7%</td><td>2 (and 2 all-under)</td></tr>
+      <tr><td>NBA Cup knockout games</td><td class="n">8 games</td><td class="n">37.5%</td><td>–</td></tr>
       <tr><td>Day after a big under night (8+ below lines on average)</td><td class="n">32</td><td class="n">44.6%</td><td>–</td></tr>
       <tr><td>Day after a big over night (8+ above)</td><td class="n">46</td><td class="n">50.0%</td><td>–</td></tr>
       <tr><td>Two fast-paced teams (season to date, +1.5 possessions)</td><td class="n">74 games</td><td class="n">48.6%</td><td>–</td></tr>
@@ -131,13 +132,26 @@ code{font-family:var(--mono);font-size:.9em}
 
   <section>
     <h2>Referees</h2>
-    <p>Not tested yet. The officials for each game come from the NBA's box score summaries, which still need to be pulled. Each crew works one game, so a crew can't make the whole night go over. A crew that calls a lot of fouls could still nudge a single game's total, and that is worth testing as a single bet.</p>
+    <p>Officials for 2,662 games, from the NBA's box score summaries. Each crew works one game, so refs can't make a whole night go over. The question is whether a crew tilts its own game.</p>
+    <ul>
+      <li><b>Ref over rates are mostly noise.</b> Among the 61 refs with 80+ games, over rates range from 37% (Brandon Adair) to 61% (CJ Washington). That spread (5.1 points) is barely wider than coin flips alone would give at about 115 games each (4.7 points).</li>
+      <li><b>A crew's past record doesn't predict its next game.</b> Scoring each crew only on games it worked <i>before</i> tonight (1,855 games), the most over-leaning fifth of crews went over 50.1% and the most under-leaning fifth 51.2%. The correlation with tonight's total minus the line is −0.016.</li>
+      <li><b>Whistle-heavy crews are real, but the line already has them.</b> A crew's past free-throw rate does carry over: the top fifth average 47.7 free-throw attempts a game against 44.0 for the bottom fifth (correlation 0.10). The totals don't move against the line, though: 52.3% over against 51.2%, correlation 0.002.</li>
+    </ul>
+    <div class="panel scroll"><table>
+      <tr><th>Crew's prior free-throw tendency</th><th class="n">Games</th><th class="n">FTA in the game</th><th class="n">Over rate</th><th class="n">Total minus line</th></tr>
+      <tr><td>Lowest fifth</td><td class="n">371</td><td class="n">44.0</td><td class="n">51.2%</td><td class="n">+1.1</td></tr>
+      <tr><td>2nd</td><td class="n">371</td><td class="n">44.9</td><td class="n">51.5%</td><td class="n">+0.1</td></tr>
+      <tr><td>3rd</td><td class="n">371</td><td class="n">46.1</td><td class="n">49.6%</td><td class="n">+0.4</td></tr>
+      <tr><td>4th</td><td class="n">371</td><td class="n">45.8</td><td class="n">48.5%</td><td class="n">0.0</td></tr>
+      <tr><td>Highest fifth</td><td class="n">371</td><td class="n">47.7</td><td class="n">52.3%</td><td class="n">+1.4</td></tr>
+    </table></div>
   </section>
 
   <div class="verdict">
     <h2>Verdict</h2>
     <p>Skip the whole-slate multi. Over three seasons, all-over and all-under nights happened exactly as often as coin flips predict, and at $1.90 a leg an 8–9 game multi loses about 35 cents per dollar in expectation.</p>
-    <p>If there is an edge in totals, it will be game by game (referee crews, early-season lines lagging the scoring). Bet those as singles or 2–3 leg multis.</p>
+    <p>Referee crews don't give an edge either: the free-throw effect is real, but the lines already price it. If there's an edge left in totals, it's game by game (for example, early-season lines lagging the scoring), and it should be bet as singles or 2–3 leg multis.</p>
   </div>
 
   <p class="foot">Data: The Odds API historical pre-tip totals (5–6pm ET snapshot; 10–11am ET on matinee days), FanDuel, DraftKings, BetMGM, Caesars, BetRivers, Sportsbet and TAB; final scores from NBA box scores. 2,628 games over 352 nights, 2024-25 season to 16 Nov 2026. Analysis, not financial advice · Gambling Help 1800 858 858.</p>
