@@ -10,6 +10,8 @@ teammates who gain (his past games without him) and their EV *now*, blending "he
 15 Nov: Risacher 10p/5r $9.50 before Kyrie and Aldama were ruled out on a B2B (the user's bet, not ours).
 """
 
+import re
+
 import polars as pl
 
 from nba_ladders.with_without import with_without
@@ -150,6 +152,7 @@ def build_board(base: dict, cond: list[dict], pg: pl.DataFrame, season: str, out
             g["backup_big"] = grp.get(ab["pid"]) == "B" and grp.get(g["player_id"]) == "B"
             g.update(role_read(pg, ab["pid"], g["player_id"], ab["team"], season, base["mpg"],
                                tonight_out - {ab["pid"]}))
+            g["if_only"] = ab["p"] < out_p  # only Questionable: a role read is an IF bet (Poeltl 17 Nov, Barnes played)
         ab["backup_big"] = any(g["backup_big"] for g in ab["gains"])
         ab["bets"] = bets_now(ab, base, cond, out_p)
         rows.append(ab)
@@ -160,7 +163,8 @@ def _gain_line(g: dict) -> str:
     line = (f"{g['player_name']}{' (backup big)' if g.get('backup_big') else ''} {g['d_minutes']:+.1f} min ({g['d_pts']:+.1f}p {g['d_reb']:+.1f}r {g['d_ast']:+.1f}a, "
             f"{g['n_out']} games)")
     if g.get("mins"):
-        line += (f"{' · **role read**' if g.get('steady') else ''} · this season "
+        flag = (" · **role read, IF only: wait for his status**" if g.get("if_only") else " · **role read**")
+        line += (f"{flag if g.get('steady') else ''} · this season "
                  f"{'/'.join(str(m) for m in g['mins'])} min vs {g['base']} normally")
         if g.get("confound"):
             line += f" ({g['confound']})"
@@ -224,7 +228,7 @@ def render_html(board: list[dict], min_ev: float) -> list[str]:
                  f'<span class="chip {cls}">{ab["p"]:.0%} to sit · {SOURCE_LABEL[ab["source"]]}</span></h3>'
                  f'<p class="note">{esc(ab["reason"])}</p>')
         if ab["gains"]:
-            H.append('<p><b>Gains when he sits:</b> ' + "; ".join(esc(_gain_line(g)).replace("**role read**", "<b>role read</b>") for g in ab["gains"]) + "</p>")
+            H.append('<p><b>Gains when he sits:</b> ' + "; ".join(re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", esc(_gain_line(g))) for g in ab["gains"]) + "</p>")
         if ab["bets"]:
             H.append("<ul>" + "".join(f"<li>{esc(_bet_line(x, min_ev)).replace('**', '')}</li>" for x in ab["bets"]) + "</ul>")
         else:

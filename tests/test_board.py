@@ -176,3 +176,11 @@ def test_role_read_ignores_confound_who_is_out_tonight():
     pg = pl.DataFrame(rows)
     r = board.role_read(pg, 1, 2, "DAL", "22026", mpg={1: 34, 2: 22, 3: 25}, tonight_out=frozenset({3}))
     assert r["confound"] == "" and not r["steady"]  # +5 every game: under the +6 average
+
+
+def test_gain_line_marks_questionable_role_read_as_if_only():
+    g = {"player_name": "Poeltl", "d_minutes": 10.2, "d_pts": 7.0, "d_reb": 2.4, "d_ast": 1.0, "n_out": 4,
+         "mins": [31, 31, 32, 25], "base": 20, "steady": True, "confound": "", "if_only": True}
+    assert "IF only" in board._gain_line(g)
+    g["if_only"] = False
+    assert "IF only" not in board._gain_line(g) and "role read" in board._gain_line(g)

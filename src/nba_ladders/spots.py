@@ -259,6 +259,8 @@ def _min_reg(cur: pl.DataFrame, mp: pl.DataFrame) -> pl.DataFrame:
 # +2.0% / +1.9% (se 0.9), 2 out a further +7.4% / +8.2% (se 2.0), all three seasons. Books barely move (p_book 0.27
 # either way): Sportsbet pts overs -14% none out, +0.5% with 2 out (n=744); reb -16% / -9%. In the projection, and
 # shown as context; not a stand-alone spot (break-even at best). Recency (opponent's last 5 games) tested: slope ~0.
+# Fresh (the opposing big's first game out) tested 18 Nov after Diabate 16 reb with Kessler out: bigs' reb overs 2023-26
+# -12.7% (3,908 rungs, 308 games; -22/-11/-12% by season) vs -7.9% not fresh, -12.8% none out. Books price it: no spot.
 OPP_BIG_MPG, OPP_BIG_1, OPP_BIG_2 = 24.0, 0.02, 0.075
 
 

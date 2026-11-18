@@ -8,7 +8,8 @@ from 4 Nov 2026 (card + triggered "if they sit" bets, 1u flat).
 - My asked-about reads 4/6: Diabaté 12+ reb (Kessler out, 16 reb), Bamba 15+ pts Picklebet $4.10 and 1+ 3PM (starter as Hayes out; 15 Nov the matching game), Holiday 6+ ast SB $4.25 W; Wagler 2+ 3PM, Bamba 2+ 3PM L.
 - Opposing big out -> rebounds (Diabaté 16; Clingan 12 and RWIII 8 with Avdija out): only a multiplier in the engine; test as an angle.
 - Built: board role reads (per-game minutes, steady flag, confounds who play tonight, drops gainers out tonight); slate_totals (+ refs, Cup) and game_totals (not wired); export_props; injury-report suffix fix.
-- Open: closing snapshot as a scheduled step; opponent-big-out spot test.
+- Done 18 Nov: board marks role reads on a Questionable absence "IF only"; opponent-big-out FRESH tested as a spot: reb overs -12.7%
+  (3,908 rungs, 308 games) vs -7.9% not fresh: books price it, stays a multiplier; closing snapshots scheduled (cron) before both tip waves.
 
 ## 17 Nov (after 16 Nov): card 1/2 +2.6u (Edey 10+ reb $4.60 W, Meleek Thomas 18+ pts L); IF 0/1 (VanVleet); live 23/68, +28.7u, honest expected 19.5
 - The 6pm re-run made the card: the early run had 0 spots, the fresh absences came with the 5pm report. Edey minutes exact (21), Thomas 30 vs 23.
