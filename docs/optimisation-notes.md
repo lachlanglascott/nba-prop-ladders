@@ -3,6 +3,13 @@
 Running log of what the live slates taught us and what changed. Newest first. Live record
 from 4 Nov 2026 (card + triggered "if they sit" bets, 1u flat).
 
+## 18 Nov (after 17 Nov): final card one lean (McDaniels 20+ pts W, 0.2u); across runs 2/3 (Sion James 6+ reb W, McDaniels W, Grimes L), all three beat the close; user 0/1 (Poeltl 10p/7r, Barnes played); live 23/68, +28.7u
+- Role read bet before the news: Poeltl +10 min in every Barnes-out game, but Barnes (Q) played 34 min. Role reads on a Questionable absence = IF bets.
+- My asked-about reads 4/6: Diabaté 12+ reb (Kessler out, 16 reb), Bamba 15+ pts Picklebet $4.10 and 1+ 3PM (starter as Hayes out; 15 Nov the matching game), Holiday 6+ ast SB $4.25 W; Wagler 2+ 3PM, Bamba 2+ 3PM L.
+- Opposing big out -> rebounds (Diabaté 16; Clingan 12 and RWIII 8 with Avdija out): only a multiplier in the engine; test as an angle.
+- Built: board role reads (per-game minutes, steady flag, confounds who play tonight, drops gainers out tonight); slate_totals (+ refs, Cup) and game_totals (not wired); export_props; injury-report suffix fix.
+- Open: closing snapshot as a scheduled step; opponent-big-out spot test.
+
 ## 17 Nov (after 16 Nov): card 1/2 +2.6u (Edey 10+ reb $4.60 W, Meleek Thomas 18+ pts L); IF 0/1 (VanVleet); live 23/68, +28.7u, honest expected 19.5
 - The 6pm re-run made the card: the early run had 0 spots, the fresh absences came with the 5pm report. Edey minutes exact (21), Thomas 30 vs 23.
 - Angle H passes 3/3 right (RW3, Clingan, Robinson). User asks Melton 4+ ast (sharp move already priced, 1 ast), Goodwin 3s (1/3), Edgecombe PRA (27, at books' line) all passed correctly or at the line.
