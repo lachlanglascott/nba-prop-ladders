@@ -3,6 +3,12 @@
 Running log of what the live slates taught us and what changed. Newest first. Live record
 from 4 Nov 2026 (card + triggered "if they sit" bets, 1u flat).
 
+## 19 Nov (after 18 Nov): card 1/3, -0.1u (Okoro 12+ pts W; Sensabaugh 3+ 3PM 14 min, Poeltl 10+ reb 9 reb L); 3/3 beat the real close (Poeltl $4.30 -> $3.10); early Dort 3+ 3PM W; live 24/71, +28.5u, honest expected 20.6
+- First real closing snapshots: CLV positive on every card bet for two days (6/6 plus Dort).
+- Confirmed role reads held 5/6 (Hezonja 28, Huerter 36, Jenkins 36, Bailey 27, LaRavia 30; Sensabaugh 14 lost his to Bailey).
+- Engine short on Poeltl minutes again (23 vs 29): matching-game minutes should outweigh his last games with the absentee playing. Open.
+- Bug: the late closing snapshot bought in-play prices for 8 started games (/events lists live games); snapshot now skips them.
+
 ## 18 Nov (after 17 Nov): final card one lean (McDaniels 20+ pts W, 0.2u); across runs 2/3 (Sion James 6+ reb W, McDaniels W, Grimes L), all three beat the close; user 0/1 (Poeltl 10p/7r, Barnes played); live 23/68, +28.7u
 - Role read bet before the news: Poeltl +10 min in every Barnes-out game, but Barnes (Q) played 34 min. Role reads on a Questionable absence = IF bets.
 - My asked-about reads 4/6: Diabaté 12+ reb (Kessler out, 16 reb), Bamba 15+ pts Picklebet $4.10 and 1+ 3PM (starter as Hayes out; 15 Nov the matching game), Holiday 6+ ast SB $4.25 W; Wagler 2+ 3PM, Bamba 2+ 3PM L.
