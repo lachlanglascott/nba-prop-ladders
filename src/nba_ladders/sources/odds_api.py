@@ -405,7 +405,9 @@ def main() -> None:
             from datetime import datetime, timedelta
 
             horizon = (datetime.now(UTC) + timedelta(hours=args.within_hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
-            evs = [e for e in events(budget) if e["commence_time"] <= horizon][: args.max_events]
+            now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+            # upcoming only: /events still lists games in progress (18 Nov 8:47pm ET bought 8 live games' prices)
+            evs = [e for e in events(budget) if now < e["commence_time"] <= horizon][: args.max_events]
             frames = []
             for ev in evs:
                 books = None if args.regions else args.bookmakers.split(",")
