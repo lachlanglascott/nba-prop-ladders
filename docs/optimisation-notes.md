@@ -5,7 +5,7 @@ from 4 Nov 2026 (card + triggered "if they sit" bets, 1u flat).
 
 ## 21 Nov (after 19-20 Nov): 19 Nov card 0/1 (Santos 12+ pts $3.80, closed $2.90); user's large bets on Santos/Hendricks lost (28-pt blowout); 20 Nov day off, replay 0 spots; live 24/72, +27.5u, honest expected 20.9
 - Staking, not the read: two correlated legs sized large cost ~1/3 of bankroll; my reads now quote honest EV + units (memory: staking-and-confidence).
-- CLV 7/7 measurable card bets over three days; results 4 W 5 L.
+- CLV 8/8 measurable card bets 17-19 Nov; results 4 W 4 L.
 - Bug: 0-minute OT games gave NaN tracking (0/0 regulation rescale) -> crashed conditional builds (Kolek). Fixed with test.
 - Open: blowout minutes for role players at wide-ish spreads.
 
