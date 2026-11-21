@@ -3,6 +3,12 @@
 Running log of what the live slates taught us and what changed. Newest first. Live record
 from 4 Nov 2026 (card + triggered "if they sit" bets, 1u flat).
 
+## 21 Nov (after 19-20 Nov): 19 Nov card 0/1 (Santos 12+ pts $3.80, closed $2.90); user's large bets on Santos/Hendricks lost (28-pt blowout); 20 Nov day off, replay 0 spots; live 24/72, +27.5u, honest expected 20.9
+- Staking, not the read: two correlated legs sized large cost ~1/3 of bankroll; my reads now quote honest EV + units (memory: staking-and-confidence).
+- CLV 7/7 measurable card bets over three days; results 4 W 5 L.
+- Bug: 0-minute OT games gave NaN tracking (0/0 regulation rescale) -> crashed conditional builds (Kolek). Fixed with test.
+- Open: blowout minutes for role players at wide-ish spreads.
+
 ## 19 Nov (after 18 Nov): card 1/3, -0.1u (Okoro 12+ pts W; Sensabaugh 3+ 3PM 14 min, Poeltl 10+ reb 9 reb L); 3/3 beat the real close (Poeltl $4.30 -> $3.10); early Dort 3+ 3PM W; live 24/71, +28.5u, honest expected 20.6
 - First real closing snapshots: CLV positive on every card bet for two days (6/6 plus Dort).
 - Confirmed role reads held 5/6 (Hezonja 28, Huerter 36, Jenkins 36, Bailey 27, LaRavia 30; Sensabaugh 14 lost his to Bailey).

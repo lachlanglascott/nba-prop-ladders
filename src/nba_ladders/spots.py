@@ -269,6 +269,14 @@ def opp_bigs_factor(n_out: float) -> float:
     return 1.0 + OPP_BIG_1 * min(n_out, 1.0) + OPP_BIG_2 * float(np.clip(n_out - 1.0, 0.0, 1.0))
 
 
+def scale_tracking_ot(df: pl.DataFrame) -> pl.DataFrame:
+    """Overtime games: tracking counts scaled like the box score (x regulation / raw minutes)."""
+    return df.with_columns(
+        *[pl.when(pl.col("ot") & (pl.col("_raw_min") > 0))  # a 0-minute OT game would be 0/0 (Kolek, 21 Nov crash)
+          .then((pl.col(c) * pl.col("minutes") / pl.col("_raw_min")).round(1)).otherwise(pl.col(c)).alias(c)
+          for c in ("potential_ast", "reb_chances")])
+
+
 def _game_table(pg: pl.DataFrame, trk: pl.DataFrame, team_now: dict, season: str = SEASON) -> pl.DataFrame:
     """A season's player-games with tracking and the set of absent rotation teammates. Overtime games are scaled to
     regulation (x 240 / team minutes: minutes and every count), so a 2OT game isn't a minutes trend (DET 12 Nov:
@@ -288,9 +296,7 @@ def _game_table(pg: pl.DataFrame, trk: pl.DataFrame, team_now: dict, season: str
                 .join(played, on=["team", "game_id", "player_id"], how="anti")
                 .group_by("team", "game_id").agg(pl.col("player_id").alias(col)))
     t = trk.filter(pl.col("season_id") == season).select("player_id", "game_id", "potential_ast", "reb_chances")
-    cur = cur.join(t, on=["player_id", "game_id"], how="left").with_columns(
-        *[pl.when(pl.col("ot")).then((pl.col(c) * pl.col("minutes") / pl.col("_raw_min")).round(1)).otherwise(pl.col(c)).alias(c)
-          for c in ("potential_ast", "reb_chances")]).drop("_raw_min")
+    cur = scale_tracking_ot(cur.join(t, on=["player_id", "game_id"], how="left")).drop("_raw_min")
     cur = _min_reg(cur, mp)
     return (cur
             .join(missing(ROT_MPG, "absent"), on=["team", "game_id"], how="left")
