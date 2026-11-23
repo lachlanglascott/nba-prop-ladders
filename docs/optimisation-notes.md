@@ -3,6 +3,11 @@
 Running log of what the live slates taught us and what changed. Newest first. Live record
 from 4 Nov 2026 (card + triggered "if they sit" bets, 1u flat).
 
+## 23 Nov (after 21-22 Nov): 21 Nov 2/4 +3.6u (Risacher 6+ reb W, Fears IF W; Jerome, Wells L); 22 Nov 1/2 +2.4u (Hart 6+ ast W, Richard L); user Portis 2/5 (10/6, 10/8 W) at about double the closing prices; live 27/78, +33.5u, honest expected 22.6
+- Bridges: last season's Anunoby-out games (17.5 pts) overstated him twice (12, 8); this season's role is smaller. Open: discount older-season matching games when the role has shrunk.
+- Same-game pair (Jerome + Wells) missed together, as flagged; minutes misses (Richard 17 vs 25, Jerome 27 vs 32).
+- 22 Nov late closing snapshot failed (Odds API timeouts); scheduled retry was blocked by permissions.
+
 ## 21 Nov (after 19-20 Nov): 19 Nov card 0/1 (Santos 12+ pts $3.80, closed $2.90); user's large bets on Santos/Hendricks lost (28-pt blowout); 20 Nov day off, replay 0 spots; live 24/72, +27.5u, honest expected 20.9
 - Staking, not the read: two correlated legs sized large cost ~1/3 of bankroll; my reads now quote honest EV + units (memory: staking-and-confidence).
 - CLV 8/8 measurable card bets 17-19 Nov; results 4 W 4 L.
