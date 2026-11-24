@@ -1610,9 +1610,15 @@ def save(res: dict, cond: list[dict]) -> None:
                      "book": b["book"], "price": b["price"], "p": b["p"], "p_model": b["p_model"], "p_mkt": b["p_mkt"],
                      "ev": b["ev"], "grade": "FI", "conf": 0.0, "card": False, "alt": False,
                      "situations": "friend " + {"R": "rebound", "M": "threes"}[b["stat"]] + " trend"})
+    now = datetime.now(UTC)
+    df = pl.DataFrame(rows, infer_schema_length=None).with_columns(pl.lit(now).alias("saved_at"))
     out = config.DATA_PROCESSED / "spots" / f"{res['day']}.parquet"
     out.parent.mkdir(parents=True, exist_ok=True)
-    pl.DataFrame(rows, infer_schema_length=None).write_parquet(out)
+    df.write_parquet(out)  # latest run (the slate files read this)
+    # every run kept, append-only: a re-run must never overwrite what was on the card before tip (audit 24 Nov)
+    run = RUNS_DIR / str(res["day"]) / f"{now.strftime('%Y%m%dT%H%M%SZ')}.parquet"
+    run.parent.mkdir(parents=True, exist_ok=True)
+    df.write_parquet(run)
 
 
 def closing_prices(day: date) -> dict:
@@ -1636,9 +1642,58 @@ def closing_prices(day: date) -> dict:
     return out
 
 
-def grade_day(day: date) -> pl.DataFrame:
-    """Score a saved card: hits vs honest / model / market expectation, flat-stake P&L."""
-    df = pl.read_parquet(config.DATA_PROCESSED / "spots" / f"{day}.parquet")
+RUNS_DIR = config.DATA_PROCESSED / "spots" / "runs"
+CLV_MAX_MIN = 60  # a "closing" price must be from a snapshot within this many minutes of tip, taken after the bet
+
+
+def tip_times(day: date) -> dict:
+    """{team abbr: tip-off (UTC)} for a US date, from the cached odds events."""
+    o = load_cached("live")
+    if o.is_empty():
+        return {}
+    o = o.select("commence_time", "home_team", "away_team").unique().with_columns(
+        pl.col("commence_time").str.to_datetime(time_zone="UTC").alias("tip"))
+    o = o.filter(pl.col("tip").dt.convert_time_zone("America/New_York").dt.date() == day)
+    out = {}
+    for _, h, a, t in o.iter_rows():
+        for name in (h, a):
+            out[TEAM_ABBR.get(name, name)] = t
+    return out
+
+
+def pregame_rows(day: date) -> pl.DataFrame:
+    """Every bet the engine showed before that game's tip-off, across all of the day's runs.
+
+    Each (player, bet, grade) counts once, at the first run that showed it (we bet when it first appears; a later run
+    dropping it because the price moved doesn't undo the bet). Runs saved after the game's tip are ignored. Days before
+    the run archive (24 Nov) only have the last run: kept if the file was written before tip (else dropped)."""
+    tips = tip_times(day)
+    runs = sorted((RUNS_DIR / str(day)).glob("*.parquet")) if (RUNS_DIR / str(day)).exists() else []
+    if runs:
+        df = pl.concat([pl.read_parquet(f) for f in runs], how="diagonal_relaxed")
+    else:
+        f = config.DATA_PROCESSED / "spots" / f"{day}.parquet"
+        if not f.exists():
+            return pl.DataFrame()
+        df = pl.read_parquet(f)
+        if "saved_at" not in df.columns:
+            df = df.with_columns(pl.lit(datetime.fromtimestamp(f.stat().st_mtime, UTC)).alias("saved_at"))
+    if df.is_empty() or "player" not in df.columns:
+        return pl.DataFrame()
+    if "if_sits" not in df.columns:
+        df = df.with_columns(pl.lit(None, dtype=pl.String).alias("if_sits"))
+    df = df.with_columns(pl.col("team").replace_strict(tips, default=None, return_dtype=pl.Datetime("us", "UTC")).alias("tip"))
+    df = df.filter(pl.col("tip").is_null() | (pl.col("saved_at") < pl.col("tip")))
+    return df.sort("saved_at").unique(["player", "bet", "grade", "if_sits"], keep="first", maintain_order=True)
+
+
+def grade_day(day: date, df: pl.DataFrame | None = None) -> pl.DataFrame:
+    """Score a day's pregame bets (pregame_rows): hits vs honest / model / market expectation, flat-stake P&L.
+
+    P&L is honest about price: singles at the quoted price; IF bets at the first price we saw AFTER the bet was shown
+    (the news moves it: Bridges $8.50 -> $6.00, Simons $5.20 -> $3.20), else out of the P&L; SGMs out of the P&L
+    (builder estimates, no real quote). `pnl_price` is the price the P&L uses (None = not counted)."""
+    df = pregame_rows(day) if df is None else df
     if df.is_empty() or "player" not in df.columns:
         return pl.DataFrame()
     pg = pl.read_parquet(config.DATA_PROCESSED / "player_games.parquet").filter(pl.col("game_date") == day)
@@ -1659,17 +1714,28 @@ def grade_day(day: date) -> pl.DataFrame:
         col = {"3pm": "fg3m"}
         hits.append(all(sum(b[col.get(s, s)] for s in st.split("+")) >= k for st, k in legs))
     close = closing_prices(day)
-    cl, mins = [], []
+    cl, mins, pnl_px = [], [], []
     for r in df.iter_rows(named=True):
         c = None
         if r["kind"] == "single":
             k, st = r["bet"].split("+ ")
             c = close.get((player_key(r["player"]), r["book"], st, float(k) - 0.5)) or close.get((player_key(r["player"]), r["book"], st, float(k)))
-        cl.append(c[0] if c else None)
-        mins.append(c[1] if c else None)
+        # the close must be a real later price: after the bet was shown, and near tip
+        snap = (r["tip"] - timedelta(minutes=c[1])) if (c and r.get("tip") is not None) else None
+        later = c is not None and (snap is None or r.get("saved_at") is None or snap > r["saved_at"])
+        true_close = later and c[1] <= CLV_MAX_MIN
+        cl.append(c[0] if true_close else None)
+        mins.append(c[1] if true_close else None)
+        if r["kind"] == "SGM":
+            pnl_px.append(None)  # estimated builder price: graded for the record, not the P&L
+        elif r.get("if_sits"):
+            pnl_px.append(c[0] if later else None)  # the price after the news, not before it
+        else:
+            pnl_px.append(r["price"])
     return df.with_columns(pl.Series("hit", hits, dtype=pl.Boolean), pl.Series("close", cl, dtype=pl.Float64),
-                           pl.Series("close_min", mins, dtype=pl.Float64)).with_columns(
-        (pl.col("price") / pl.col("close") - 1).alias("clv"))  # > 0: we beat the closing price
+                           pl.Series("close_min", mins, dtype=pl.Float64),
+                           pl.Series("pnl_price", pnl_px, dtype=pl.Float64)).with_columns(
+        (pl.col("price") / pl.col("close") - 1).alias("clv"))  # > 0: we beat a true closing price
 
 
 LIVE_FROM = date(2026, 11, 4)  # first slate published before tip-off (earlier days are in-sample replays)
@@ -1691,12 +1757,14 @@ def record(upto: date, live: bool = True) -> dict | None:
         if "if_sits" not in g.columns:
             g = g.with_columns(pl.lit(None, dtype=pl.String).alias("if_sits"))
         g = g.filter(pl.col("hit").is_not_null(), pl.col("card") | pl.col("if_sits").is_not_null())
-        rows.append(g.unique(["day", "player", "bet"], keep="first").select("day", "price", "p", "hit"))  # one bet two triggers (Poeltl: Barnes or Quickley) counts once
+        rows.append(g.unique(["day", "player", "bet"], keep="first").select("day", "price", "pnl_price", "p", "hit"))  # one bet two triggers (Poeltl: Barnes or Quickley) counts once
     if not rows:
         return None
     a = pl.concat(rows)
-    return {"n": a.height, "hits": int(a["hit"].sum()), "exp": float(a["p"].sum()),
-            "pnl": float((a["hit"].cast(int) * a["price"]).sum() - a.height), "days": a["day"].n_unique()}
+    priced = a.filter(pl.col("pnl_price").is_not_null())  # honest P&L: real prices only (audit 24 Nov)
+    return {"n": priced.height, "hits": int(priced["hit"].sum()), "exp": float(priced["p"].sum()),
+            "pnl": float((priced["hit"].cast(int) * priced["pnl_price"]).sum() - priced.height), "days": a["day"].n_unique(),
+            "unpriced": a.height - priced.height}
 
 
 def main() -> None:
@@ -1715,9 +1783,14 @@ def main() -> None:
             print(played.select("player", "kind", "bet", "price", "p", "p_model", "p_mkt", "ev", "grade", "card", "hit"))
         for lab, d in (("all bets", played), ("card (1 per spot)", played.filter(pl.col("card")))):
             if d.height:
-                pnl = float((d["hit"].cast(int) * d["price"]).sum() - d.height)
+                pr = d.filter(pl.col("pnl_price").is_not_null())
+                pnl = float((pr["hit"].cast(int) * pr["pnl_price"]).sum() - pr.height)
                 print(f"{lab}: {d['hit'].sum()}/{d.height} hit | honest expected {d['p'].sum():.1f} | model {d['p_model'].sum():.1f} | "
-                      f"market {d['p_mkt'].sum():.1f} | flat 1u {pnl:+.2f}u")
+                      f"market {d['p_mkt'].sum():.1f} | flat 1u {pnl:+.2f}u on {pr.height} real-priced"
+                      + (f" ({d.height - pr.height} not priced: SGM estimates / IF without a post-news price)" if d.height > pr.height else ""))
+        clv = played.filter(pl.col("clv").is_not_null())
+        print(f"CLV (true close <= {CLV_MAX_MIN} min before tip, after the bet): {clv.height} bets"
+              + (f", mean {clv['clv'].mean():+.1%}" if clv.height else " (take a closing snapshot ~30 min before tip)"))
         return
     news = {k: v for k, v in (("out", args.out), ("start", args.start), ("bench", args.bench)) if v}
     res = build(args.date, news=news or None)

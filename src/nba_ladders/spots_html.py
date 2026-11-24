@@ -249,7 +249,8 @@ def render_html(res: dict, cond: list[dict]) -> str:
     if rec:
         cls = "good" if rec["pnl"] >= 0 else "warn"
         head.append(f'<span class="chip {cls}">Live record ({rec["days"]} slate{"s" * (rec["days"] > 1)}, card + triggered ifs): '
-                    f'{rec["hits"]}/{rec["n"]} (expected {rec["exp"]:.1f}) · {rec["pnl"]:+.1f}u at 1u</span>')
+                    f'{rec["hits"]}/{rec["n"]} at real prices (expected {rec["exp"]:.1f}) · {rec["pnl"]:+.1f}u at 1u'
+                    + (f' · {rec["unpriced"]} not priced (SGM estimates, IF without a post-news price)' if rec.get("unpriced") else "") + '</span>')
     rp = res.get("replay")
     if rp:
         head.append(f'<span class="chip">Replay (in-sample, {rp["days"]} slates): {rp["hits"]}/{rp["n"]} · {rp["pnl"]:+.1f}u</span>')

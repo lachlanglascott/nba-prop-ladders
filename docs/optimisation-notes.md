@@ -3,6 +3,15 @@
 Running log of what the live slates taught us and what changed. Newest first. Live record
 from 4 Nov 2026 (card + triggered "if they sit" bets, 1u flat).
 
+## 24 Nov (later): honest live record
+- Every slate run now saved append-only (data/processed/spots/runs/<day>/<UTC>.parquet, `saved_at` column).
+- Grading (`pregame_rows`, `grade_day`): only rows shown before that game's tip; each bet once at its first showing;
+  IF bets at the first price after the bet was shown (else not in the P&L); SGMs not in the P&L (estimated prices);
+  CLV only from a snapshot after the bet and <= 60 min before tip.
+- Honest live record to 23 Nov: 16/51 at real prices (expected 15.5), +9.2u; 21 more graded but unpriced.
+  (Old hand tally said 27/78, +33.5u.)
+- P(sits) recalibrated with the suffix fix (Questionable 0.50, Probable 0.08). Remaining audit items: docs/future_improvements.md.
+
 ## 24 Nov: five audits (docs/audits/) and one change switched on
 - Edge Auditor: in the 664k-rung backtest bigger model-vs-market edges did NOT do better (every bucket hits at the market rate; model coef 0.04). Live: card + triggered IF 70 bets +30% (CI +2 to +68%); everything off the card -19%; price plays 0/12.
 - Confidence Checker: raw model ~40% overconfident on selected bets; de-vigged market and the honest p (c=0.15) well calibrated; no correction beats honest p out of sample.
