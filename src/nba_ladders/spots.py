@@ -372,6 +372,13 @@ def _wmean(df: pl.DataFrame, col: str, w: np.ndarray) -> float:
 NEWS_MIN = 3.5  # minutes for start/bench news (a modest bump, not starter minutes)
 ESTABLISHED = 3  # a teammate out this many straight games is part of the current lineup
 K_OLD = 1.0  # pseudo-games of his old-lineup minutes kept in the projection (keeps 4-game samples honest)
+# Minutes-blend switches (docs/audits/model_improvement_tester.md). THIS_SEASON_MIN_MULT is ON (3.0) since 24 Nov; LAST_ROLE_EXP stays off (null).
+# THIS_SEASON_MIN_MULT: this season's matching games count this many times more in the minutes blend (1.0 = off).
+# LAST_ROLE_EXP: last season's matching-game minutes x (this season's normal minutes / last season's normal minutes)
+# ** LAST_ROLE_EXP, ratio clipped to LAST_ROLE_CLIP (0.0 = off).
+THIS_SEASON_MIN_MULT = 3.0  # ON 24 Nov 2026 (user approved): audit A3, holdout minutes MAE -4%; re-check on 2026-27 in Dec
+LAST_ROLE_EXP = 0.0
+LAST_ROLE_CLIP = (0.5, 1.5)
 
 
 def _streak(absent_sets: list, m: int) -> int:
@@ -494,6 +501,10 @@ def analyse(pid: int, name: str, team: str, opp: str, g: pl.DataFrame, last: pl.
         lm = np.array([key_new <= a for a in la])
         if lm.sum() >= 3:
             last_comp = g_last.filter(pl.Series(lm)).tail(15)
+            lb = g_last.filter(pl.Series(~np.array([bool(key_new & a) for a in la])))
+            if LAST_ROLE_EXP and last_comp is not None and lb.height >= 5 and base.height:
+                ratio = float(np.clip(base_min / max(float(lb["min_reg"].mean()), 1.0), *LAST_ROLE_CLIP))
+                last_comp = last_comp.with_columns(pl.col("min_reg") * ratio ** LAST_ROLE_EXP)
     if key_new and (comp.height or last_comp is not None):
         parts = [comp] + ([last_comp] if last_comp is not None else [])
         sample = pl.concat([x.select(comp.columns) for x in parts], how="vertical_relaxed").sort("game_date")
@@ -533,6 +544,8 @@ def analyse(pid: int, name: str, team: str, opp: str, g: pl.DataFrame, last: pl.
         lw = sample["lw"].to_numpy()
         w = _season_weights(sample["season_id"].to_numpy()) * lw
         this_s = sample["season_id"].to_numpy() == SEASON
+        if THIS_SEASON_MIN_MULT != 1.0:
+            w = np.where(this_s, w * THIS_SEASON_MIN_MULT, w)
         n_comp = round(float(lw[this_s].sum() + 0.5 * lw[~this_s].sum()))  # effective games: extra absences count less
         k = 3.0  # pseudo-games of baseline
         s_min = _wmean(sample, "min_reg", w)

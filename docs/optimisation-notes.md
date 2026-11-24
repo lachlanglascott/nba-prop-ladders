@@ -3,6 +3,14 @@
 Running log of what the live slates taught us and what changed. Newest first. Live record
 from 4 Nov 2026 (card + triggered "if they sit" bets, 1u flat).
 
+## 24 Nov: five audits (docs/audits/) and one change switched on
+- Edge Auditor: in the 664k-rung backtest bigger model-vs-market edges did NOT do better (every bucket hits at the market rate; model coef 0.04). Live: card + triggered IF 70 bets +30% (CI +2 to +68%); everything off the card -19%; price plays 0/12.
+- Confidence Checker: raw model ~40% overconfident on selected bets; de-vigged market and the honest p (c=0.15) well calibrated; no correction beats honest p out of sample.
+- Backtest Investigator: live +32.5u is overstated: +13.0u from IF bets graded at pre-news prices, +6.7u from SGMs at estimated builder prices; card singles at real prices 48 bets +12.8u (16 hits vs 14.8 expected). Backtests use realised absences (~3 pts of hindsight on starter-out). Re-runs overwrite the daily card; CLV mostly unmeasured; traded players flagged absent (28% of 2025-26 flags); P(sits) table still has the suffix bug.
+- Feature Eliminator: honest blend beats market by only 3e-4 nats/rung. Keep conversion, angle H, usage, blowout, spread, freed minutes; lineup-matched RATES hurt every stat in every season (removable); opponent bigs out = noise. Two engine bugs: unshrunk rates when no baseline (Battle 0.0 pts), NaN when the matching sample is only 0-minute games (would crash a slate).
+- Model Improvement Tester: this-season matching games weighted more in the minutes blend: holdout minutes MAE -4%, rung log loss -1%; 2026-27 rebounds slightly worse. **Switched on at 3x (THIS_SEASON_MIN_MULT = 3.0), user approved 24 Nov; re-check on 2026-27 in December.** Role-ratio scaling (LAST_ROLE_EXP) null, stays off.
+- Next (proposed, not done): split the live record by price honesty and save every run; re-score fresh/starter-out on 5 PM reports; fix the two engine bugs; drop lineup-matched rates; re-run status calibration with the suffix fix; fix traded-player absences.
+
 ## 23 Nov (after 21-22 Nov): 21 Nov 2/4 +3.6u (Risacher 6+ reb W, Fears IF W; Jerome, Wells L); 22 Nov 1/2 +2.4u (Hart 6+ ast W, Richard L); user Portis 2/5 (10/6, 10/8 W) at about double the closing prices; live 27/78, +33.5u, honest expected 22.6
 - Bridges: last season's Anunoby-out games (17.5 pts) overstated him twice (12, 8); this season's role is smaller. Open: discount older-season matching games when the role has shrunk.
 - Same-game pair (Jerome + Wells) missed together, as flagged; minutes misses (Richard 17 vs 25, Jerome 27 vs 32).
