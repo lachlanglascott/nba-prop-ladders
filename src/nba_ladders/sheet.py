@@ -33,10 +33,12 @@ from nba_ladders.sim import combo_probs, fit_player, parse_combo, simulate_stats
 from nba_ladders.sources.injury_report import ET, player_key, report_for_date
 from nba_ladders.sources.nba_stats import get_player_index
 
-# P(doesn't play) by status on the ~5 PM ET report, calibrated on 2025-26: 13,392 listings over
-# 164 game days vs box scores (python -m nba_ladders.status_calibration; docs/status_calibration.md).
-# "Available" sits 24% mostly via two-way/G-League designations, so it's treated as playing here.
-P_OUT = {"Out": 0.999, "Doubtful": 0.991, "Questionable": 0.55, "Probable": 0.12, "Available": 0.0}
+# P(doesn't play) by status on the ~5 PM ET report vs box scores, 2025-26 + 2026-27 to 22 Nov: 15,667
+# listings over 198 game days, rebuilt 24 Nov with the suffix-fixed name matcher (python -m
+# nba_ladders.status_calibration --season-id 22025 / 22026; docs/audits/status_recalibration.md).
+# Pooled: Q 49.8% (2025-26 49.2%, 2026-27 52.7%), Probable 8.0%. "Available" sits 18% mostly via
+# two-way/G-League designations, so it's treated as playing here.
+P_OUT = {"Out": 0.999, "Doubtful": 0.99, "Questionable": 0.50, "Probable": 0.08, "Available": 0.0}
 ALERT_STATUSES = {"Out", "Doubtful"}
 WATCH_STATUSES = {"Questionable"}
 RECENT_GAMES = 15
@@ -286,7 +288,7 @@ def build_sheet(game_day: date) -> str:
     lines = [
         f"# Game-day sheet: {game_day}",
         (f"Injury report: {report['report_time'].max()} ET. "
-         f"P(sits) by status (calibrated 2025-26): "
+         f"P(sits) by status (calibrated 2025-27): "
          f"{', '.join(f'{k} {v:.0%}' for k, v in P_OUT.items())}."),
         "",
     ]

@@ -554,7 +554,7 @@ def _simulate(name: str, c: dict):
     base_min, base_mult = CONTEXT.get(src, {}).get(name, (0.0, {}))
     if "p_out" in sc:  # NEW starting-centre absence
         variants = [({"starter_out": True}, sc["p_out"]), ({"starter_out": False}, 1 - sc["p_out"])]
-    elif "q_minutes" in sc:  # a Questionable teammate: sits (53%) or plays
+    elif "q_minutes" in sc:  # a Questionable teammate: sits (50%, recalibrated 24 Nov) or plays
         pq = sc.get("q_p", P_OUT["Questionable"])
         variants = [({"extra": sc["q_minutes"], "mult": sc["q_mult"]}, pq), ({}, 1 - pq)]
     else:

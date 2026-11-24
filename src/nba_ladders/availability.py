@@ -2,7 +2,7 @@
 
 Measured on 2025-26 and 2026-27 injury reports (~5 PM ET, 13.7k listings) vs box scores, and
 on 2023-26 game logs (20+ mpg players):
-- Out / Doubtful sit 99.9% / 99%; Questionable 53% (2025-26) and 60% (2026-27, n=48) -> 0.55.
+- Out / Doubtful sit 99.9% / 99%; Questionable 49% (2025-26) and 53% (2026-27, n=300) -> 0.50.
 - Out at the previous game (not surgery): sits next game 85-89% for an injury, 51-61% when
   the reason was "management" or rest.
 - No report yet: missed 1 / 2 / 3 / 4+ straight games -> misses the next 42% / 65-69% / 71-75% / 83-86%.

@@ -25,3 +25,5 @@ By reason (Questionable): injury/illness 50% (1,126), rest/management 49% (148),
 
 Used in `src/nba_ladders/sheet.py` (`P_OUT`). Caveat: one season; the ~5 PM snapshot is earlier
 than the final pre-tip status for late games.
+
+> **24 Nov 2026:** rebuilt after the 17 Nov name-suffix fix. Questionable 0.50, Probable 0.08, Available 0.18 (was 0.55 / 0.12 / 0.24). The table above is the pre-fix version; see docs/audits/status_recalibration.md.
