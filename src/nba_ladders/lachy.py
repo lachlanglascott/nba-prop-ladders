@@ -32,7 +32,9 @@ GAIN_MIN = 3.0  # projected minutes over normal for a role change
 EST_RANGE = (4.0, 15.0)
 PR_RUNGS = {"pts": (8, 10, 12, 15), "reb": (4, 5, 6, 7, 8, 10)}
 RA_RUNGS = {"reb": (4, 5, 6, 7, 8), "ast": (3, 4, 5, 6, 7)}
-PRA_RUNGS = {"pts": (8, 10, 12, 15, 18, 20), "reb": (3, 4, 5, 6, 7, 8, 10), "ast": (2, 3, 4, 5, 6, 7)}  # P/R/A triples, every player
+PRA_RUNGS = {"pts": (8, 10, 12, 15, 18, 20), "reb": (3, 4, 5, 6, 7, 8, 10), "ast": (3, 4, 5, 6, 7)}  # P/R/A triples
+AST_MIN_LEG = 3  # user, 25 Nov: no assist leg under 3, and only for players who create (Castle yes, Diabaté/Walker no)
+AST_RELEVANT = (3.0, 4.5)  # projected assists, or assists per 36, at or above these
 PRA_WINDOW = (0.75, 1.3)  # each leg within this share of his projected mean (Proctor 8/3/3 $7.50, Fears 15/5/5 $15)
 STAKE_U = 0.25  # hand-style bets: small, and one stake per game
 
@@ -71,11 +73,16 @@ def triggers(a: dict, grp: dict) -> tuple[float, list[str]]:
     return score, why
 
 
+def ast_relevant(prof: dict, means: dict) -> bool:
+    return means.get("ast", 0.0) >= AST_RELEVANT[0] or prof["ast36"] >= AST_RELEVANT[1]
+
+
 def shapes(prof: dict, me: str, means: dict | None = None) -> list[tuple]:
+    means = means or {}
     out = [(("pts", p), ("reb", r)) for p, r in product(*PR_RUNGS.values())]
-    if prof["ast36"] >= 4.5 or me == "W":
-        out += [(("reb", r), ("ast", x)) for r, x in product(*RA_RUNGS.values())]
-    out += pra_shapes(means or {})
+    if ast_relevant(prof, means):
+        out += [(("reb", r), ("ast", x)) for r, x in product(*RA_RUNGS.values()) if x >= AST_MIN_LEG]
+        out += pra_shapes(means)
     return out
 
 
@@ -86,7 +93,7 @@ def pra_shapes(means: dict) -> list[tuple]:
         m = means.get(stat)
         return m is None or PRA_WINDOW[0] * m <= k <= max(PRA_WINDOW[1] * m, 2)
     return [(("pts", p), ("reb", r), ("ast", x)) for p, r, x in product(*PRA_RUNGS.values())
-            if ok("pts", p) and ok("reb", r) and ok("ast", x)]
+            if x >= AST_MIN_LEG and ok("pts", p) and ok("reb", r) and ok("ast", x)]
 
 
 def price_shape(a: dict, legs: tuple) -> dict | None:

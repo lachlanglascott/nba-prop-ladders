@@ -26,7 +26,15 @@ def test_price_shape_needs_both_legs_and_range():
     assert lachy.price_shape(a, (("pts", 15), ("reb", 8))) is None  # unpriced leg
 
 
-def test_pra_shapes_stay_near_his_projection():
-    sh = lachy.pra_shapes({"pts": 10.5, "reb": 8.2, "ast": 2.4})
-    assert (("pts", 10), ("reb", 8), ("ast", 2)) in sh
-    assert all(8 <= p <= 13.7 and 6 <= r <= 10.7 and a <= 3.2 for (_, p), (_, r), (_, a) in sh)
+def test_pra_shapes_stay_near_his_projection_with_real_assist_legs():
+    sh = lachy.pra_shapes({"pts": 18.0, "reb": 5.0, "ast": 7.0})
+    assert (("pts", 18), ("reb", 5), ("ast", 7)) in sh
+    assert all(13.5 <= p <= 23.4 and 3.75 <= r <= 6.5 and 5.25 <= a <= 9.1 for (_, p), (_, r), (_, a) in sh)
+
+
+def test_no_assist_legs_for_non_creators():
+    big = {"ast36": 2.4, "reb36": 12.0}
+    assert all(len(x) == 2 and x[1][0] == "reb" for x in lachy.shapes(big, "B", {"pts": 12, "reb": 11, "ast": 2.4}))
+    creator = {"ast36": 7.4, "reb36": 6.4}
+    sh = lachy.shapes(creator, "G", {"pts": 20, "reb": 4.7, "ast": 8.1})
+    assert any(len(x) == 3 for x in sh) and all(k >= 3 for x in sh for s, k in x if s == "ast")
