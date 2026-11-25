@@ -1066,6 +1066,9 @@ def grade(ev: float, tier_: str = "", outlier: bool = False) -> str:
 
 
 # ---------------------------------------------------------------- the slate
+KEEP_SIM = False  # lachy.py sets this: keep every analysed player's simulation + market (default off: slate unchanged)
+
+
 def build(day: date, extra_out: dict | None = None, include: set | None = None, news: dict | None = None) -> dict:
     """All spots for a day. extra_out: {team: {player_id}} to force absences (conditional cards).
     news: late lineup news the report doesn't have yet, {"out": [names], "start": [names], "bench": [names]}:
@@ -1138,7 +1141,7 @@ def build(day: date, extra_out: dict | None = None, include: set | None = None, 
         return f"{o} {lab} tonight: " + ", ".join(f"{pid_name.get(p, p)} {mpg.get(p, 0):.0f} mpg" for p in ps) if ps else ""
 
     id_name = {**pid_name, **{("mpg", p): v for p, v in mpg.items()}, **{("grp", p): v for p, v in grp.items()}, **{("r36", p): v for p, v in r36.items()}}
-    spots, leans, near, waiting, looked, evaluated = [], [], [], [], 0, []
+    spots, leans, near, waiting, looked, evaluated, kept = [], [], [], [], 0, [], []
     for team, m in teams.items():
         if team in started:
             continue
@@ -1207,6 +1210,9 @@ def build(day: date, extra_out: dict | None = None, include: set | None = None, 
                 a["own_p"] = own_p
                 sim = simulate(a)
                 a["combo_ra"], a["big"] = _combo_ra(sim), _big(sim)
+                if KEEP_SIM:
+                    a.update(sim=sim, mk_books=market_probs(odds, a["name"]), c=c, primary=False)
+                    kept.append(a)
                 bs = [b for b in bets_for(a, sim, *market_probs(odds, a["name"]), c, floor=NEXT_FLOOR) if not b.get("outlier")]
                 if bs:
                     add_shot_line(a, bs)
@@ -1228,6 +1234,9 @@ def build(day: date, extra_out: dict | None = None, include: set | None = None, 
                 a["mk_books"] = market_probs(odds, a["name"])
                 a["c"] = c
                 evaluated.append(a)
+            if KEEP_SIM:
+                a.update(sim=sim, mk_books=market_probs(odds, a["name"]), c=c, primary=True)
+                kept.append(a)
             mk, books = market_probs(odds, a["name"])
             bs = bets_for(a, sim, mk, books, c)
             notes_h = apply_angle_h(a, bs, c, opp_h.get((opp, grp.get(pid, "W")), {}), grp.get(pid, "W"))
@@ -1262,7 +1271,7 @@ def build(day: date, extra_out: dict | None = None, include: set | None = None, 
                     waiting.append(a)
     spots.sort(key=lambda a: -max(b["ev"] * a["conf"] for b in a["bets"]))
     leans.sort(key=lambda a: -max(b["ev"] for b in a["bets"]))
-    return {"day": day, "news": news, "spots": spots, "leans": leans, "near": near, "waiting": waiting, "evaluated": evaluated, "report_time": str(rep["report_time"].max()), "filed": filed, "teams": set(teams),
+    return {"day": day, "news": news, "spots": spots, "leans": leans, "near": near, "waiting": waiting, "evaluated": evaluated, "kept": kept, "report_time": str(rep["report_time"].max()), "filed": filed, "teams": set(teams),
             "snapshot": odds["snapshot"].max() if odds.height else None, "looked": looked, "status": status,
             "pid_name": pid_name, "team_now": team_now, "mpg": mpg}
 
