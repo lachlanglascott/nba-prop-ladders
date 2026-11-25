@@ -8,7 +8,7 @@ Profile from bets/bet_log.csv (20 situations, 26 Oct - 24 Nov 2026; 18 W / 7 L g
   - why: a role change from a teammate's absence (13), a new starter / backup big with the starter out (3),
     a soft matchup (3); the market still on his old role ("bench prices once named starting")
   - shape: 2-leg SGMs at moderate rungs, $4-15 (median ~$7.50): P+R for bigs and wings (10/5, 10/6, 10/8, 15/10),
-    R+A for playmaking forwards (7/5, 8/6, 7/7), low P/R/A triples for guards (8/3/3)
+    R+A for playmaking forwards (7/5, 8/6, 7/7), P/R/A triples (8/3/3, 15/5/5, Lendeborg 20/7/3): shown for everyone
 Profile check (thresholds below): 19 of the 20 past situations pass (LaRavia's matchup bet doesn't). The rules
 below select those situations from the engine's own projections (spots.build with KEEP_SIM). Prices are
 builder estimates from the AU-median legs: compare with the real SGM quote ("take at"). Honest p = market combo
@@ -32,7 +32,8 @@ GAIN_MIN = 3.0  # projected minutes over normal for a role change
 EST_RANGE = (4.0, 15.0)
 PR_RUNGS = {"pts": (8, 10, 12, 15), "reb": (4, 5, 6, 7, 8, 10)}
 RA_RUNGS = {"reb": (4, 5, 6, 7, 8), "ast": (3, 4, 5, 6, 7)}
-TRIPLES = ((8, 3, 3), (10, 4, 3), (10, 3, 4), (12, 4, 4), (12, 5, 3))
+PRA_RUNGS = {"pts": (8, 10, 12, 15, 18, 20), "reb": (3, 4, 5, 6, 7, 8, 10), "ast": (2, 3, 4, 5, 6, 7)}  # P/R/A triples, every player
+PRA_WINDOW = (0.75, 1.3)  # each leg within this share of his projected mean (Proctor 8/3/3 $7.50, Fears 15/5/5 $15)
 STAKE_U = 0.25  # hand-style bets: small, and one stake per game
 
 
@@ -70,13 +71,22 @@ def triggers(a: dict, grp: dict) -> tuple[float, list[str]]:
     return score, why
 
 
-def shapes(prof: dict, me: str) -> list[tuple]:
+def shapes(prof: dict, me: str, means: dict | None = None) -> list[tuple]:
     out = [(("pts", p), ("reb", r)) for p, r in product(*PR_RUNGS.values())]
     if prof["ast36"] >= 4.5 or me == "W":
         out += [(("reb", r), ("ast", x)) for r, x in product(*RA_RUNGS.values())]
-    if me == "G":
-        out += [(("pts", p), ("reb", r), ("ast", x)) for p, r, x in TRIPLES]
+    out += pra_shapes(means or {})
     return out
+
+
+def pra_shapes(means: dict) -> list[tuple]:
+    """P/R/A triples with every leg at a moderate rung for him: within PRA_WINDOW of his projection on each leg
+    (keeps 10/8/2 for a big and 8/3/3 for a guard, drops 20/3/2-style shapes)."""
+    def ok(stat, k):
+        m = means.get(stat)
+        return m is None or PRA_WINDOW[0] * m <= k <= max(PRA_WINDOW[1] * m, 2)
+    return [(("pts", p), ("reb", r), ("ast", x)) for p, r, x in product(*PRA_RUNGS.values())
+            if ok("pts", p) and ok("reb", r) and ok("ast", x)]
 
 
 def price_shape(a: dict, legs: tuple) -> dict | None:
@@ -119,14 +129,19 @@ def lachy(day: date) -> list[dict]:
         if not score:
             continue
         me = grp.get(a["pid"], "W")
-        priced = [x for x in (price_shape(a, lg) for lg in shapes(prof, me)) if x and x["p"] >= 0.08]
+        means = {k: float(np.mean(a["sim"][k])) for k in ("pts", "reb", "ast")}
+        priced = [x for x in (price_shape(a, lg) for lg in shapes(prof, me, means)) if x and x["p"] >= 0.08]
         if not priced:
             continue
         priced.sort(key=lambda x: -x["ev"])
+        top = priced[:3]
+        pra = next((x for x in priced if len(x["legs"]) == 3), None)
+        if pra is not None and pra not in top:
+            top = priced[:2] + [pra]  # always show his best P/R/A
         out.append({"name": a["name"], "team": a["team"], "opp": a["opp"], "grp": me, "score": score, "why": why,
                     "prof": prof, "base_min": a["base_min"], "proj_min": a["proj_min"],
                     "p10_90": (float(np.percentile(a["sim"]["minutes"], 10)), float(np.percentile(a["sim"]["minutes"], 90))),
-                    "means": {k: float(np.mean(a["sim"][k])) for k in ("pts", "reb", "ast")}, "shapes": priced[:3],
+                    "means": means, "shapes": top,
                     "spread": a.get("spread"), "rank": score + (a["proj_min"] - a["base_min"]) / 3 + 5 * priced[0]["ev"]})
     out.sort(key=lambda x: -x["rank"])
     spots.KEEP_SIM = False

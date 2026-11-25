@@ -24,3 +24,9 @@ def test_price_shape_needs_both_legs_and_range():
     s = lachy.price_shape(a, (("pts", 10), ("reb", 8)))
     assert s is not None and lachy.EST_RANGE[0] <= s["est"] <= lachy.EST_RANGE[1] and 0 < s["p"] < 1
     assert lachy.price_shape(a, (("pts", 15), ("reb", 8))) is None  # unpriced leg
+
+
+def test_pra_shapes_stay_near_his_projection():
+    sh = lachy.pra_shapes({"pts": 10.5, "reb": 8.2, "ast": 2.4})
+    assert (("pts", 10), ("reb", 8), ("ast", 2)) in sh
+    assert all(8 <= p <= 13.7 and 6 <= r <= 10.7 and a <= 3.2 for (_, p), (_, r), (_, a) in sh)
