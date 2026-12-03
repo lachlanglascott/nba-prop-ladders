@@ -1,0 +1,199 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spots 2026-12-03</title><style>
+:root{--bg:#f4f5f2;--card:#fff;--ink:#1b1e23;--muted:#646b76;--line:#e1e4e8;--soft:#f6f7f9;
+--a:#18794e;--a-bg:#dff3e8;--b:#2457c5;--b-bg:#e3ebfb;--c:#5d6470;--c-bg:#eceef1;
+--role:#6a3fc1;--role-bg:#efe8fb;--bounce:#a05a00;--bounce-bg:#fcefd9;--opp:#0f7b80;--opp-bg:#ddf3f3;
+--warn:#a33a1f;--warn-bg:#fbe7e1;--good:#18794e;--bad:#b42318;--accent:#2457c5}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121418;--card:#1c1f25;--ink:#e8eaed;--muted:#9aa2ad;
+--line:#2d323a;--soft:#232730;--a:#5fd39a;--a-bg:#17322a;--b:#8fb0ff;--b-bg:#1d2a45;--c:#a7aeb8;--c-bg:#2a2f37;
+--role:#b99bff;--role-bg:#2c2440;--bounce:#f3b860;--bounce-bg:#3a2c16;--opp:#6fd6da;--opp-bg:#163536;--warn:#ff9a7f;
+--warn-bg:#3c211b;--good:#5fd39a;--bad:#ff8a80;--accent:#8fb0ff}}
+:root[data-theme=dark]{--bg:#121418;--card:#1c1f25;--ink:#e8eaed;--muted:#9aa2ad;--line:#2d323a;--soft:#232730;--a:#5fd39a;
+--a-bg:#17322a;--b:#8fb0ff;--b-bg:#1d2a45;--c:#a7aeb8;--c-bg:#2a2f37;--role:#b99bff;--role-bg:#2c2440;--bounce:#f3b860;
+--bounce-bg:#3a2c16;--opp:#6fd6da;--opp-bg:#163536;--warn:#ff9a7f;--warn-bg:#3c211b;--good:#5fd39a;--bad:#ff8a80;--accent:#8fb0ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:26px 16px 64px}
+h1{font-size:26px;margin:0;letter-spacing:-.01em}h2{font-size:18px;margin:34px 0 12px}h3{margin:0;font-size:17px}
+.sub{color:var(--muted);margin:4px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:600;background:var(--soft);color:var(--muted);white-space:nowrap}
+.chip.role{background:var(--role-bg);color:var(--role)}.chip.bounce{background:var(--bounce-bg);color:var(--bounce)}
+.chip.opp{background:var(--opp-bg);color:var(--opp)}.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.good{background:var(--a-bg);color:var(--a)}
+.badge{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;font-weight:800;font-size:15px}
+.badge.A{background:var(--a-bg);color:var(--a)}.badge.B{background:var(--b-bg);color:var(--b)}.badge.C{background:var(--c-bg);color:var(--c)}
+details.how{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:18px}
+details.how summary{cursor:pointer;font-weight:600}details.how p{color:var(--muted);margin:8px 0 0}
+.card-list{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:44px minmax(0,1.3fr) minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:center;
+background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.row .who b{font-size:15.5px}.row .who small{display:block;color:var(--muted)}
+.bet{font-weight:700;font-size:16px}.bet small{font-weight:500;color:var(--muted);font-size:13px}
+.nums{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;color:var(--muted);margin-top:3px}
+.nums b{color:var(--ink)}.take{color:var(--accent);font-weight:800}
+.ev{font-weight:800}.ev.pos{color:var(--good)}.ev.neg{color:var(--bad)}
+.sgm{font-size:13px;color:var(--muted);margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}
+.why{font-size:13.5px;color:var(--ink)}
+ul.also{margin:4px 0 0;padding-left:16px}ul.also li{margin:2px 0}
+.projline{font-size:13px;margin-top:5px;padding:4px 8px;border-radius:7px;background:var(--soft);color:var(--ink);font-weight:600}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.panel.warn{border-color:var(--warn);background:var(--warn-bg)}
+.cond{display:grid;gap:10px}.cond .panel h3{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ul{margin:8px 0 0;padding-left:18px}li{margin:3px 0}
+.spot{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0}
+.spot-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.conf{min-width:170px}.conf .lbl{font-size:12px;color:var(--muted)}.bar{height:7px;border-radius:5px;background:var(--soft);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.proj{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 6px}
+.stat{background:var(--soft);border-radius:10px;padding:8px 10px}.stat .v{font-size:20px;font-weight:800}.stat .l{font-size:12px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin:6px 0 0}
+.scroll{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600}td.num{font-variant-numeric:tabular-nums}
+.games td{color:var(--muted)}.games td b{color:var(--ink)}
+.foot{color:var(--muted);font-size:12.5px;margin-top:40px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:760px){.row{grid-template-columns:40px minmax(0,1fr)}.row>.betcol,.row>.why{grid-column:1/-1}.proj{grid-template-columns:repeat(2,1fr)}}
+</style></head><body><main>
+<h1>Spots · Thu 03 Dec</h1><p class="sub">US Eastern slate · situation-first · honest prices</p>
+<div class="chips"><span class="chip">Injury report 2026-12-03 17:45:00 ET</span><span class="chip">Odds 20261203T225312Z</span><span class="chip">50 players checked · 2 spots</span><span class="chip good">Live record (19 slates, card + triggered ifs): 23/66 at real prices (expected 20.0) · +28.4u at 1u · 23 not priced (SGM estimates, IF without a post-news price)</span></div>
+<details class="how"><summary>How to read this</summary><p>A spot needs a reason the player is different tonight: a <b>role change</b> from tonight's lineup (his own games without those teammates, this season and last) or a <b>bounce</b> (normal volume, conversion well below his career rate). Opposition is shown on every spot and is in the projection. <b>Fair and EV are honest</b>: they start from the market's real probability (alt overs hit ~93% of implied at $1.25, ~77% at $9) and move toward the model only by the confidence bar. SGM prices are builder estimates (0.9× the AU-median legs): take only at the <span class="take">take at</span> price or better. Grades: A = lineup role spot with strong evidence; B = solid; C = thin.</p></details>
+<h2>Who might miss (before the books price it)</h2>
+<p class="note">Predicted absences (B2B pattern, missed last game) are where the book is most likely behind. <b>Bet now</b> = positive EV at today's price, counting the chance he plays.</p>
+<div class="cond">
+<div class="panel"><h3><span class="chip good">Backup big</span>Mo Bamba <span class="chip">UTA · 20 min/g</span><span class="chip warn">30% to sit · missed his last game</span></h3><p class="note">Carry-forward: missed last game but not on tonight&#x27;s report (missed 1), P(sits) 30%</p>
+<p><b>Gains when he sits:</b> Jaxson Hayes (backup big) +2.2 min (+1.7p -1.2r +0.8a, 2 games) · this season 26/26/19/28/22/28 min vs 23 normally; Darryn Peterson +1.6 min (+3.7p -1.2r -0.2a, 2 games) · this season 31/30/30/30/34/40 min vs 30 normally</p>
+<p class="note">No priced bet clears the bar yet (props may not be posted).</p>
+</div>
+<div class="panel"><h3>James Harden <span class="chip">CLE · 34 min/g</span><span class="chip ">50% to sit · injury report</span></h3><p class="note">Injury/Illness-Illness</p>
+<p><b>Gains when he sits:</b> Jaylon Tyson +15.1 min (+4.2p +3.1r +0.3a, 2 games) · <b>role read, IF only: wait for his status</b> · this season 34/31 min vs 22 normally (Jarrett Allen also out in 1 of 2; Sam Merrill also out in 1 of 2; Peyton Watson also out in 1 of 2; Donovan Mitchell also out in 1 of 2); Tyrese Proctor +12.6 min (+1.7p -0.1r -0.2a, 2 games) · this season 34/19 min vs 19 normally (Jarrett Allen also out in 1 of 2; Sam Merrill also out in 1 of 2; Peyton Watson also out in 1 of 2; Donovan Mitchell also out in 1 of 2); Craig Porter Jr. +11.3 min (+5.6p +1.9r +7.1a, 3 games) · this season 28/8 min vs 10 normally (Jarrett Allen also out in 1 of 2; Sam Merrill also out in 1 of 2; Peyton Watson also out in 1 of 2; Donovan Mitchell also out in 1 of 2); Sam Merrill +5.7 min (+7.4p -0.3r -0.1a, 3 games) · this season 29 min vs 23 normally</p>
+<ul><li>Jaylon Tyson 15+ pts (sportsbet) $5.00: 23% if he sits / 18% if he plays → EV now +1% (if confirmed +14%) · wait for news</li></ul>
+</div>
+</div>
+<h2>The card: 5 tips</h2>
+<p class="note">Only 2 firm tips clear the bar tonight. The next best are in <b>2026-12-03-next-best.html</b> (same folder).</p>
+<div class="card-list">
+<div class="row"><span class="badge B">B</span><div class="who"><b>Tre Jones</b><small>CHI vs CLE · stake 1u</small><div class="chips"><span class="chip role">Role change</span></div></div><div class="betcol"><div class="bet">8+ ast <small>Sportsbet · $4.60</small></div><div class="nums"><span>fair <b>$3.69</b></span><span>EV <span class="ev pos">+25%</span></span><span>take at <span class="take">$4.06</span></span><span>hit 4/5 in games like tonight · hit 4/20 this season, 14/65 last · opp spot: good for G assists (1.03), +confidence (angle H)</span></div><div class="projline">Exp 21 min (9–33) · 12.9p / 2.2r / 6.6a / 0.6 3pm · 8+ ast: 27% chance (fair $3.69) · Kelly 6.9%</div></div><div class="why">Caleb Wilson, Norman Powell out (usually plays): +3.2 min vs his normal-lineup games (3 games without them)<div class="chips"><span class="chip opp">CLE vs guards</span><span class="chip warn">pts -3%</span><span class="chip ">reb -1%</span><span class="chip good">ast +3%</span></div></div></div>
+<div class="row"><span class="badge C">C</span><div class="who"><b>Donovan Clingan</b><small>POR vs UTA · stake 0.45u</small><div class="chips"><span class="chip role">Role change</span><span class="chip opp">Opp bigs out</span></div></div><div class="betcol"><div class="bet">4+ ast <small>Sportsbet · $4.60</small></div><div class="nums"><span>fair <b>$4.32</b></span><span>EV <span class="ev pos">+6%</span></span><span>take at <span class="take">$4.75</span></span><span>hit 3/21 this season, 16/77 last (old role)</span></div><div class="projline">Exp 30 min (23–37) · 13.3p / 13.4r / 2.9a / 1.0 3pm · 4+ ast: 23% chance (fair $4.32) · Kelly 1.8%</div></div><div class="why">Damian Lillard, Robert Williams III out (usually plays): +4.2 min vs his normal-lineup games (1 games without them)<div class="chips"><span class="chip opp">UTA vs bigs</span><span class="chip warn">pts -4%</span><span class="chip warn">reb -4%</span><span class="chip warn">ast -3%</span></div></div></div>
+<div class="row"><span class="badge C">L</span><div class="who"><b>Jaylon Tyson</b><small>CLE vs CHI · stake 0.1u · lean</small><div class="chips"><span class="chip role">Role change</span></div></div><div class="betcol"><div class="bet">4+ ast <small>Sportsbet · $4.10</small></div><div class="nums"><span>fair <b>$4.06</b></span><span>EV <span class="ev pos">+1%</span></span><span>take at <span class="take">$4.46</span></span><span>hit 2/6 in games like tonight · hit 4/12 this season, 12/66 last</span></div><div class="projline">Exp 25 min (15–35) · 8.9p / 3.5r / 2.0a / 1.8 3pm · 4+ ast: 25% chance (fair $4.06) · Kelly 0.3%</div></div><div class="why">Evan Mobley out (usually plays): +4.4 min vs his normal-lineup games (3 games without them)<div class="chips"><span class="chip opp">CHI vs guards</span><span class="chip ">pts +0%</span><span class="chip good">reb +3%</span><span class="chip ">ast -0%</span></div></div></div>
+</div>
+<h2>Friend's tips: assist trends</h2><p class="note">Their trend-first model, kept where it backtests: assist trends with <b>minutes flat</b> (+8% at Sportsbet 2024-26, CI −3 to +19%). Rebound trends dropped (−21%). Honest fair = market's real chance × the trigger's backtested lift. <b>0.25u</b>, at the <span class="take">take at</span> price or better.</p><div class="card-list">
+<div class="row"><span class="badge ">Watch</span><div class="who"><b>Josh Giddey</b><small>CHI vs CLE</small></div><div class="betcol"><b>13+ ast</b> (sportsbet) $4.10 · fair $4.48 · EV -8% · take at <span class="take">$4.93</span><div class="note">their model 26% (exp 10.0)</div></div><div class="why">potentials 23.0/23.0/19.5/16.3 · opp ast rank 27/30 (G)<div class="note">minutes up too (weaker: +8% vs -6% in backtest) · angle H agrees (opp ast 1.03)</div></div></div>
+<div class="row"><span class="badge ">Watch</span><div class="who"><b>Tre Jones</b><small>CHI vs CLE</small></div><div class="betcol"><b>8+ ast</b> (sportsbet) $4.60 · fair $5.12 · EV -10% · take at <span class="take">$5.63</span><div class="note">their model 37% (exp 6.7)</div></div><div class="why">potentials 16.0/15.0/13.7/10.1 · opp ast rank 27/30 (G)<div class="note">minutes up too (weaker: +8% vs -6% in backtest) · angle H agrees (opp ast 1.03)</div></div></div>
+</div>
+<h3>Ideas: their rebound trends and threes</h3><p class="note">Trends plus a threes price screen (their model 1.15-2× the market). Not bets: rebound trends lost 21% in the backtest, threes are untested. Shown as leads and graded so we learn. Fair = the market's own chance.</p><div class="card-list">
+<div class="row"><span class="badge">Idea</span><div class="who"><b>Klay Thompson</b><small>MIA vs WAS</small></div><div class="betcol"><b>5+ 3pm</b> (sportsbet) $3.60 · market fair $4.24<div class="note">their model 42% (exp 4.4)</div></div><div class="why">price screen · 3PA 16.0/11.5/10.0/9.3 · 3PM 7.0/5.0/4.0/3.8 (L1/L2/L3/S)<div class="note">threes (untested: idea only) · their model 1.8× the market · minutes up · blowout risk (spread -10.5)</div></div></div>
+<div class="row"><span class="badge">Idea</span><div class="who"><b>Ryan Conwell</b><small>MIA vs WAS</small></div><div class="betcol"><b>4+ 3pm</b> (sportsbet) $9.00 · market fair $11.68<div class="note">their model 15% (exp 1.9)</div></div><div class="why">price screen · 3PA 6.0/5.0/6.0/4.4 · 3PM 0.0/1.0/1.3/1.4 (L1/L2/L3/S)<div class="note">threes (untested: idea only) · their model 1.8× the market · minutes up · blowout risk (spread -10.5)</div></div></div>
+<div class="row"><span class="badge">Idea</span><div class="who"><b>Meleek Thomas</b><small>CLE vs CHI</small></div><div class="betcol"><b>4+ 3pm</b> (sportsbet) $6.75 · market fair $8.53<div class="note">their model 20% (exp 2.2)</div></div><div class="why">price screen · 3PA 5.0/4.5/4.0/5.4 · 3PM 3.0/3.0/2.7/2.4 (L1/L2/L3/S)<div class="note">threes (untested: idea only) · their model 1.7× the market · minutes flat</div></div></div>
+</div>
+<h2>Passed: bad opposition spot</h2><p class="note">Angle H (docs/opp_position.md): a big's points / rebounds bet where the opponent allows less than 1.02 of normal to bigs lost 12-14% at Sportsbet in both seasons. Not bets.</p><div class="panel warn"><ul>
+<li><b>Jarrett Allen</b> (CLE vs CHI): <b>14+ reb</b> Sportsbet $6.00 · fair $5.84 · EV <span class="ev pos">+3%</span> · take at <span class="take">$6.43</span> · opp spot: bad for bigs&#x27; reb (1.00 &lt; 1.02), pass (angle H) · up against CHI bigs tonight: Jalen Smith 26 mpg, Nic Claxton 21 mpg</li>
+</ul></div>
+<h2>Spots waiting for prices</h2><p class="note">Real lineup spots in games where the books haven't posted player props yet. Re-run once they're up; until then, a rung is a bet only at the <span class="take">bet at</span> price or better (the honest EV test, assuming the book prices like the market usually does).</p><div class="cond">
+<div class="panel"><h3>Zach Collins <span class="chip">CHI vs CLE</span><span class="chip role">Role change</span><span class="chip opp">Opp bigs out</span></h3><p class="note">Caleb Wilson, Norman Powell out (usually plays): +6.0 min vs his normal-lineup games (no game without them yet); CLE bigs out: Evan Mobley → his pts/reb x1.02</p><div class="projline">Exp 14 min (4–23) · 5.8p / 3.3r / 1.1a</div><div class="scroll"><table><tr><th>Rung</th><th>Our chance</th><th>Model fair</th><th>Bet at</th><th>History</th></tr>
+<tr><td><b>8+ pts</b></td><td class="num">32%</td><td class="num">$3.16</td><td class="num"><span class="take">$7.90+</span></td><td class="note">hit 1/12 this season, 8/10 last (old role)</td></tr>
+<tr><td><b>3+ reb</b></td><td class="num">56%</td><td class="num">$1.78</td><td class="num"><span class="take">$3.85+</span></td><td class="note">hit 5/12 this season, 9/10 last (old role)</td></tr>
+<tr><td><b>5+ reb</b></td><td class="num">29%</td><td class="num">$3.50</td><td class="num"><span class="take">$9.00+</span></td><td class="note">hit 2/12 this season, 6/10 last (old role)</td></tr>
+</table></div></div>
+<div class="panel"><h3>Jordan Hawkins <span class="chip">CHI vs CLE</span><span class="chip role">Role change</span></h3><p class="note">Caleb Wilson, Norman Powell out (usually plays): +15.1 min vs his normal-lineup games (3 games without them)</p><div class="projline">Exp 20 min (11–29) · 11.7p / 2.4r / 2.0a</div><div class="scroll"><table><tr><th>Rung</th><th>Our chance</th><th>Model fair</th><th>Bet at</th><th>History</th></tr>
+<tr><td><b>8+ pts</b></td><td class="num">74%</td><td class="num">$1.34</td><td class="num"><span class="take">$2.55+</span></td><td class="note">hit 4/5 in games like tonight · hit 5/12 this season, 10/51 last</td></tr>
+<tr><td><b>10+ pts</b></td><td class="num">67%</td><td class="num">$1.49</td><td class="num"><span class="take">$2.90+</span></td><td class="note">hit 4/5 in games like tonight · hit 4/12 this season, 7/51 last</td></tr>
+<tr><td><b>12+ pts</b></td><td class="num">48%</td><td class="num">$2.09</td><td class="num"><span class="take">$4.95+</span></td><td class="note">hit 2/5 in games like tonight · hit 2/12 this season, 5/51 last</td></tr>
+<tr><td><b>15+ pts</b></td><td class="num">38%</td><td class="num">$2.64</td><td class="num"><span class="take">$6.50+</span></td><td class="note">hit 2/5 in games like tonight · hit 2/12 this season, 2/51 last</td></tr>
+<tr><td><b>18+ pts</b></td><td class="num">30%</td><td class="num">$3.29</td><td class="num"><span class="take">$8.30+</span></td><td class="note">hit 2/5 in games like tonight · hit 2/12 this season, 2/51 last</td></tr>
+<tr><td><b>3+ reb</b></td><td class="num">47%</td><td class="num">$2.13</td><td class="num"><span class="take">$5.10+</span></td><td class="note">hit 3/5 in games like tonight · hit 4/12 this season, 14/51 last</td></tr>
+<tr><td><b>3+ ast</b></td><td class="num">29%</td><td class="num">$3.49</td><td class="num"><span class="take">$8.95+</span></td><td class="note">hit 1/5 in games like tonight · hit 1/12 this season, 5/51 last</td></tr>
+</table></div></div>
+<div class="panel"><h3>Kyle Filipowski <span class="chip">UTA vs POR</span><span class="chip role">Role change</span></h3><p class="note">Josh Green, Lauri Markkanen, Svi Mykhailiuk out (usually plays): +6.0 min vs his normal-lineup games (no game without them yet)</p><div class="projline">Exp 12 min (2–22) · 6.8p / 3.6r / 1.3a</div><div class="scroll"><table><tr><th>Rung</th><th>Our chance</th><th>Model fair</th><th>Bet at</th><th>History</th></tr>
+<tr><td><b>8+ pts</b></td><td class="num">40%</td><td class="num">$2.53</td><td class="num"><span class="take">$6.25+</span></td><td class="note">hit 3/15 this season, 54/77 last (old role)</td></tr>
+<tr><td><b>10+ pts</b></td><td class="num">28%</td><td class="num">$3.54</td><td class="num"><span class="take">$9.15+</span></td><td class="note">hit 1/15 this season, 42/77 last (old role)</td></tr>
+<tr><td><b>3+ reb</b></td><td class="num">59%</td><td class="num">$1.70</td><td class="num"><span class="take">$3.60+</span></td><td class="note">hit 8/15 this season, 72/77 last (old role)</td></tr>
+<tr><td><b>5+ reb</b></td><td class="num">34%</td><td class="num">$2.96</td><td class="num"><span class="take">$7.25+</span></td><td class="note">hit 5/15 this season, 56/77 last (old role)</td></tr>
+</table></div></div>
+<div class="panel"><h3>Mo Bamba <span class="chip">UTA vs POR</span><span class="chip role">Role change</span></h3><p class="note">Josh Green, Svi Mykhailiuk out (usually plays): +2.4 min vs his normal-lineup games (no game without them yet)</p><div class="projline">Exp 22 min (10–34) · 8.8p / 7.2r / 1.2a</div><div class="scroll"><table><tr><th>Rung</th><th>Our chance</th><th>Model fair</th><th>Bet at</th><th>History</th></tr>
+<tr><td><b>8+ pts</b></td><td class="num">54%</td><td class="num">$1.85</td><td class="num"><span class="take">$5.20+</span></td><td class="note">hit 5/16 this season, 0/4 last (old role)</td></tr>
+<tr><td><b>10+ pts</b></td><td class="num">40%</td><td class="num">$2.47</td><td class="num"><span class="take">$7.10+</span></td><td class="note">hit 3/16 this season, 0/4 last (old role)</td></tr>
+<tr><td><b>5+ reb</b></td><td class="num">72%</td><td class="num">$1.38</td><td class="num"><span class="take">$3.20+</span></td><td class="note">hit 10/16 this season, 2/4 last (old role)</td></tr>
+<tr><td><b>7+ reb</b></td><td class="num">54%</td><td class="num">$1.87</td><td class="num"><span class="take">$5.25+</span></td><td class="note">hit 9/16 this season, 2/4 last (old role)</td></tr>
+</table></div></div>
+</div>
+<h2>Key questionable players: the bet if they miss</h2><div class="cond">
+<div class="panel"><h3>James Harden <span class="chip">CLE · 34 min/g</span><span class="chip warn">P(sits) 50%</span></h3><p class="note">Injury/Illness-Illness</p>
+<ul>
+<li>If he misses: <b>Jaylon Tyson</b> <b>15+ pts</b> Sportsbet $5.00 · fair $4.40 · EV <span class="ev pos">+14%</span> · take at <span class="take">$4.84</span> · <span class="note">Evan Mobley, James Harden out (usually plays): +6.2 min vs his normal-lineup games (5 games without them)</span></li>
+</ul>
+</div>
+</div>
+<h2>Spots</h2>
+<div class="spot"><div class="spot-head"><div><h3>Tre Jones <span class="chip">CHI vs CLE</span> <span class="chip">spread +4.5</span></h3><div class="chips"><span class="chip role">Role change</span></div></div><div class="conf"><div class="lbl">confidence 0.15 (model weight vs market)</div><div class="bar"><i style="width:43%"></i></div></div></div><ul>
+<li>Caleb Wilson, Norman Powell out (usually plays): +3.2 min vs his normal-lineup games (3 games without them)</li>
+</ul><div class="chips"><span class="chip opp">CLE vs guards</span><span class="chip warn">pts -3%</span><span class="chip ">reb -1%</span><span class="chip good">ast +3%</span></div>
+<div class="proj"><div class="stat"><div class="v">21</div><div class="l">minutes (9–33)</div></div><div class="stat"><div class="v">12.9</div><div class="l">points</div></div><div class="stat"><div class="v">2.2</div><div class="l">rebounds · 7.3 chances/36 at 52%</div></div><div class="stat"><div class="v">6.6</div><div class="l">assists · 21.2 potential/36 at 51%</div></div></div><p class="note">Projection from games with Caleb Wilson, Norman Powell out.</p>
+<p class="note"><b>Last 5 games (any lineup)</b></p><div class="scroll"><table class="games"><tr><th>Game</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>Pot ast</th><th>Reb ch</th></tr>
+<tr><td>01 Dec vs NYK</td><td class="num"><b>20.0</b></td><td class="num">16.0</td><td class="num">3.0</td><td class="num">7.0</td><td class="num">16.0</td><td class="num">3.0</td></tr>
+<tr><td>28 Nov vs IND</td><td class="num"><b>36.0</b></td><td class="num">19.0</td><td class="num">2.0</td><td class="num">8.0</td><td class="num">14.0</td><td class="num">5.0</td></tr>
+<tr><td>25 Nov vs CHA</td><td class="num"><b>20.0</b></td><td class="num">10.0</td><td class="num">4.0</td><td class="num">8.0</td><td class="num">11.0</td><td class="num">5.0</td></tr>
+<tr><td>23 Nov vs CLE</td><td class="num"><b>27.0</b></td><td class="num">16.0</td><td class="num">4.0</td><td class="num">9.0</td><td class="num">21.0</td><td class="num">8.0</td></tr>
+<tr><td>22 Nov vs DEN</td><td class="num"><b>10.9</b></td><td class="num">8.2</td><td class="num">1.8</td><td class="num">3.6</td><td class="num">8.2</td><td class="num">2.7</td></tr>
+</table></div>
+<p class="note"><b>Games that match tonight, this season (games with Caleb Wilson, Norman Powell out)</b></p><div class="scroll"><table class="games"><tr><th>Game</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>Pot ast</th><th>Reb ch</th><th>Also out then (plays tonight)</th></tr>
+<tr><td>01 Dec vs NYK</td><td class="num"><b>20.0</b></td><td class="num">16.0</td><td class="num">3.0</td><td class="num">7.0</td><td class="num">16.0</td><td class="num">3.0</td><td><span class="chip warn">Leonard Miller · counts less</span></td></tr>
+<tr><td>28 Nov vs IND</td><td class="num"><b>36.0</b></td><td class="num">19.0</td><td class="num">2.0</td><td class="num">8.0</td><td class="num">14.0</td><td class="num">5.0</td><td><span class="chip warn">Josh Giddey, Leonard Miller · counts less</span></td></tr>
+<tr><td>25 Nov vs CHA</td><td class="num"><b>20.0</b></td><td class="num">10.0</td><td class="num">4.0</td><td class="num">8.0</td><td class="num">11.0</td><td class="num">5.0</td><td><span class="chip warn">Jalen Smith, Leonard Miller · counts less</span></td></tr>
+<tr><td>23 Nov vs CLE</td><td class="num"><b>27.0</b></td><td class="num">16.0</td><td class="num">4.0</td><td class="num">9.0</td><td class="num">21.0</td><td class="num">8.0</td><td><span class="chip warn">Leonard Miller · counts less</span></td></tr>
+<tr><td>22 Nov vs DEN</td><td class="num"><b>10.9</b></td><td class="num">8.2</td><td class="num">1.8</td><td class="num">3.6</td><td class="num">8.2</td><td class="num">2.7</td><td><span class="chip warn">Nic Claxton, Leonard Miller · counts less</span></td></tr>
+</table></div>
+<p class="note"><b>Guards vs CLE, its last 5 games</b> (vs their own averages): <span class="chip ">pts -0.2</span> <span class="chip good">reb +1.6</span> <span class="chip good">ast +0.8</span> <span class="note">· a handful of games is mostly noise; the opponent factor above is the tested number</span></p>
+<div class="scroll"><table class="games"><tr><th>Game</th><th>Player</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th></tr>
+<tr><td>01 Dec (IND)</td><td><b>Andrew Nembhard</b></td><td class="num">27</td><td class="num">5 <span class="note">(-10)</span></td><td class="num">2 <span class="note">(-0)</span></td><td class="num">5 <span class="note">(-2)</span></td></tr>
+<tr><td>01 Dec (IND)</td><td><b>Aaron Nesmith</b></td><td class="num">34</td><td class="num">6 <span class="note">(-5)</span></td><td class="num">5 <span class="note">(+2)</span></td><td class="num">1 <span class="note">(-1)</span></td></tr>
+<tr><td>29 Nov (MIA)</td><td><b>Klay Thompson</b></td><td class="num">30</td><td class="num">17 <span class="note">(+2)</span></td><td class="num">3 <span class="note">(+1)</span></td><td class="num">1 <span class="note">(-1)</span></td></tr>
+<tr><td>29 Nov (MIA)</td><td><b>Davion Mitchell</b></td><td class="num">37</td><td class="num">14 <span class="note">(-3)</span></td><td class="num">1 <span class="note">(-1)</span></td><td class="num">9 <span class="note">(+0)</span></td></tr>
+<tr><td>25 Nov (NYK)</td><td><b>Mikal Bridges</b></td><td class="num">37</td><td class="num">19 <span class="note">(+9)</span></td><td class="num">8 <span class="note">(+4)</span></td><td class="num">2 <span class="note">(-1)</span></td></tr>
+<tr><td>25 Nov (NYK)</td><td><b>Josh Hart</b></td><td class="num">36</td><td class="num">15 <span class="note">(+7)</span></td><td class="num">7 <span class="note">(+0)</span></td><td class="num">11 <span class="note">(+6)</span></td></tr>
+<tr><td>23 Nov (CHI)</td><td><b>Tre Jones</b></td><td class="num">27</td><td class="num">16 <span class="note">(+4)</span></td><td class="num">4 <span class="note">(+2)</span></td><td class="num">9 <span class="note">(+4)</span></td></tr>
+<tr><td>23 Nov (CHI)</td><td><b>Buddy Hield</b></td><td class="num">27</td><td class="num">17 <span class="note">(+4)</span></td><td class="num">5 <span class="note">(+2)</span></td><td class="num">0 <span class="note">(-2)</span></td></tr>
+<tr><td>20 Nov (IND)</td><td><b>Andrew Nembhard</b></td><td class="num">26</td><td class="num">12 <span class="note">(-3)</span></td><td class="num">3 <span class="note">(+1)</span></td><td class="num">8 <span class="note">(+0)</span></td></tr>
+<tr><td>20 Nov (IND)</td><td><b>Aaron Nesmith</b></td><td class="num">29</td><td class="num">2 <span class="note">(-9)</span></td><td class="num">10 <span class="note">(+6)</span></td><td class="num">7 <span class="note">(+5)</span></td></tr>
+</table></div>
+<div class="scroll"><table><tr><th></th><th>Bet</th><th>Book</th><th>Price</th><th>Model</th><th>Market</th><th>Honest fair</th><th>EV</th><th>Take at</th></tr>
+<tr><td><span class="badge B">B</span></td><td><b>8+ ast</b><br><span class="note">hit 4/5 in games like tonight · hit 4/20 this season, 14/65 last · opp spot: good for G assists (1.03), +confidence (angle H)</span></td><td>sportsbet</td><td class="num">$4.60</td><td class="num">$1.86</td><td class="num">$4.88</td><td class="num"><b>$3.69</b></td><td class="num"><span class="ev pos">+25%</span></td><td class="num"><span class="take">$4.06</span></td></tr>
+</table></div></div>
+<div class="spot"><div class="spot-head"><div><h3>Donovan Clingan <span class="chip">POR vs UTA</span> <span class="chip">spread -10.5</span></h3><div class="chips"><span class="chip role">Role change</span><span class="chip opp">Opp bigs out</span></div></div><div class="conf"><div class="lbl">confidence 0.15 (model weight vs market)</div><div class="bar"><i style="width:43%"></i></div></div></div><ul>
+<li>Damian Lillard, Robert Williams III out (usually plays): +4.2 min vs his normal-lineup games (1 games without them)</li>
+<li>UTA bigs out: Jaren Jackson Jr., Lauri Markkanen → his pts/reb x1.09</li>
+</ul><div class="chips"><span class="chip opp">UTA vs bigs</span><span class="chip warn">pts -4%</span><span class="chip warn">reb -4%</span><span class="chip warn">ast -3%</span></div>
+<div class="proj"><div class="stat"><div class="v">30</div><div class="l">minutes (23–37)</div></div><div class="stat"><div class="v">13.3</div><div class="l">points</div></div><div class="stat"><div class="v">13.4</div><div class="l">rebounds · 28.7 chances/36 at 54%</div></div><div class="stat"><div class="v">2.9</div><div class="l">assists · 5.6 potential/36 at 64%</div></div></div><p class="note">Projection from games with Damian Lillard, Robert Williams III out · usage without them: pts +1%, ast -1%, reb +1%.</p>
+<p class="note"><b>Last 5 games (any lineup)</b></p><div class="scroll"><table class="games"><tr><th>Game</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>Pot ast</th><th>Reb ch</th></tr>
+<tr><td>01 Dec vs MIN</td><td class="num"><b>35.0</b></td><td class="num">17.0</td><td class="num">13.0</td><td class="num">3.0</td><td class="num">8.0</td><td class="num">30.0</td></tr>
+<tr><td>29 Nov vs NOP</td><td class="num"><b>36.0</b></td><td class="num">11.0</td><td class="num">13.0</td><td class="num">2.0</td><td class="num">4.0</td><td class="num">27.0</td></tr>
+<tr><td>27 Nov vs GSW</td><td class="num"><b>31.0</b></td><td class="num">10.0</td><td class="num">12.0</td><td class="num">2.0</td><td class="num">3.0</td><td class="num">23.0</td></tr>
+<tr><td>25 Nov vs SAS</td><td class="num"><b>21.0</b></td><td class="num">5.0</td><td class="num">8.0</td><td class="num">2.0</td><td class="num">3.0</td><td class="num">15.0</td></tr>
+<tr><td>23 Nov vs PHI</td><td class="num"><b>29.0</b></td><td class="num">15.0</td><td class="num">18.0</td><td class="num">5.0</td><td class="num">6.0</td><td class="num">25.0</td></tr>
+</table></div>
+<p class="note"><b>Games that match tonight, this season (games with Damian Lillard, Robert Williams III out · usage without them: pts +1%, ast -1%, reb +1%)</b></p><div class="scroll"><table class="games"><tr><th>Game</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>Pot ast</th><th>Reb ch</th><th>Also out then (plays tonight)</th></tr>
+<tr><td>01 Dec vs MIN</td><td class="num"><b>35.0</b></td><td class="num">17.0</td><td class="num">13.0</td><td class="num">3.0</td><td class="num">8.0</td><td class="num">30.0</td><td><span class="chip warn">Chris Youngblood, Jayson Kent · counts less</span></td></tr>
+<tr><td>29 Nov vs NOP</td><td class="num"><b>36.0</b></td><td class="num">11.0</td><td class="num">13.0</td><td class="num">2.0</td><td class="num">4.0</td><td class="num">27.0</td><td><span class="chip warn">Chris Youngblood, Jayson Kent · counts less</span></td></tr>
+</table></div>
+<p class="note"><b>Points + rebounds ladder (SGM)</b>: for bigs, minutes drive both, so P and R land together (12p/10r 1.36x independent when minutes swing). Builders already charge for that link (about 0.78x the legs), so the value comes from the spot, not the builder. Take a combo only at the <span class="take">bet at</span> builder price or better.</p><div class="scroll"><table class="games"><tr><th>Combo</th><th>Our chance</th><th>Fair</th><th>Bet at</th><th>Builder est.</th><th>EV at est.</th><th>History</th></tr>
+<tr><td><b>8p/7r</b></td><td class="num">76%</td><td class="num">$1.32</td><td class="num"><span class="take">$1.38+</span></td><td class="num">$0.91 (betr)</td><td class="num"><span class="ev neg">-31%</span></td><td class="note">hit 15/21 this season, 58/77 last (old role)</td></tr>
+<tr><td><b>10p/7r</b></td><td class="num">65%</td><td class="num">$1.53</td><td class="num"><span class="take">$1.59+</span></td><td class="num">$1.10 (betr)</td><td class="num"><span class="ev neg">-28%</span></td><td class="note">hit 13/21 this season, 44/77 last (old role)</td></tr>
+<tr><td><b>12p/7r</b></td><td class="num">52%</td><td class="num">$1.91</td><td class="num"><span class="take">$1.99+</span></td><td class="num">$1.42 (picklebet)</td><td class="num"><span class="ev neg">-26%</span></td><td class="note">hit 8/21 this season, 37/77 last (old role)</td></tr>
+<tr><td><b>15p/7r</b></td><td class="num">33%</td><td class="num">$3.02</td><td class="num"><span class="take">$3.14+</span></td><td class="num">$2.39 (betr)</td><td class="num"><span class="ev neg">-21%</span></td><td class="note">hit 6/21 this season, 24/77 last (old role)</td></tr>
+<tr><td><b>10p/10r</b></td><td class="num">57%</td><td class="num">$1.77</td><td class="num"><span class="take">$1.84+</span></td><td class="num">$1.33 (sportsbet)</td><td class="num"><span class="ev neg">-25%</span></td><td class="note">hit 11/21 this season, 37/77 last (old role)</td></tr>
+<tr><td><b>12p/10r</b></td><td class="num">46%</td><td class="num">$2.18</td><td class="num"><span class="take">$2.26+</span></td><td class="num">$1.71 (sportsbet)</td><td class="num"><span class="ev neg">-21%</span></td><td class="note">hit 8/21 this season, 31/77 last (old role)</td></tr>
+<tr><td><b>15p/10r</b></td><td class="num">29%</td><td class="num">$3.40</td><td class="num"><span class="take">$3.54+</span></td><td class="num">$2.85 (picklebet)</td><td class="num"><span class="ev neg">-16%</span></td><td class="note">hit 6/21 this season, 21/77 last (old role)</td></tr>
+<tr><td><b>18p/10r</b></td><td class="num">16%</td><td class="num">$6.14</td><td class="num"><span class="take">$6.39+</span></td><td class="num">$4.76 (sportsbet)</td><td class="num"><span class="ev neg">-23%</span></td><td class="note">hit 2/21 this season, 16/77 last (old role)</td></tr>
+<tr><td><b>12p/12r</b></td><td class="num">36%</td><td class="num">$2.80</td><td class="num"><span class="take">$2.92+</span></td><td class="num">$2.30 (sportsbet)</td><td class="num"><span class="ev neg">-18%</span></td><td class="note">hit 5/21 this season, 23/77 last (old role)</td></tr>
+</table></div>
+<p class="note"><b>Starting bigs vs UTA, its last 5 games</b> (vs their own averages): <span class="chip warn">pts -1.4</span> <span class="chip warn">reb -1.3</span> <span class="chip ">ast +0.1</span> <span class="note">· a handful of games is mostly noise; the opponent factor above is the tested number</span></p>
+<div class="scroll"><table class="games"><tr><th>Game</th><th>Player</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th></tr>
+<tr><td>01 Dec (GSW)</td><td><b>Draymond Green</b></td><td class="num">24</td><td class="num">7 <span class="note">(+3)</span></td><td class="num">0 <span class="note">(-4)</span></td><td class="num">1 <span class="note">(-5)</span></td></tr>
+<tr><td>29 Nov (PHX)</td><td><b>Khaman Maluach</b></td><td class="num">21</td><td class="num">7 <span class="note">(-1)</span></td><td class="num">7 <span class="note">(+1)</span></td><td class="num">0 <span class="note">(-1)</span></td></tr>
+<tr><td>27 Nov (DEN)</td><td><b>Nikola Jokić</b></td><td class="num">36</td><td class="num">17 <span class="note">(-7)</span></td><td class="num">9 <span class="note">(-2)</span></td><td class="num">15 <span class="note">(+6)</span></td></tr>
+<tr><td>23 Nov (LAL)</td><td><b>Walker Kessler</b></td><td class="num">36</td><td class="num">10 <span class="note">(-3)</span></td><td class="num">12 <span class="note">(+1)</span></td><td class="num">0 <span class="note">(-2)</span></td></tr>
+<tr><td>22 Nov (DAL)</td><td><b>Daniel Gafford</b></td><td class="num">28</td><td class="num">10 <span class="note">(+2)</span></td><td class="num">4 <span class="note">(-1)</span></td><td class="num">4 <span class="note">(+2)</span></td></tr>
+</table></div>
+<div class="scroll"><table><tr><th></th><th>Bet</th><th>Book</th><th>Price</th><th>Model</th><th>Market</th><th>Honest fair</th><th>EV</th><th>Take at</th></tr>
+<tr><td><span class="badge C">C</span></td><td><b>4+ ast</b><br><span class="note">hit 3/21 this season, 16/77 last (old role)</span></td><td>sportsbet</td><td class="num">$4.60</td><td class="num">$3.04</td><td class="num">$4.67</td><td class="num"><b>$4.32</b></td><td class="num"><span class="ev pos">+6%</span></td><td class="num"><span class="take">$4.75</span></td></tr>
+</table></div></div>
+<p class="foot">Personal model, public data (NBA.com box scores and tracking, official injury reports, The Odds API). Gamble responsibly · Gambling Help 1800 858 858 · BetStop betstop.gov.au</p></main></body></html>
